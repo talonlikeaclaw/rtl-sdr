@@ -155,3 +155,53 @@
     if (e.detail.successful) hide();
   });
 })();
+
+/* htmx 1.9 swaps innerHTML in two mutations: it inserts the new children
+   before the old ones, then removes the old ones. Between them the target
+   holds both copies, so the document is a whole panel taller for an instant —
+   `#cards` measured 1,045px on a phone. iOS Safari commits scroll on its own
+   thread and has no scroll anchoring before Safari 27 (September 2026), so a
+   tick could move the page under the reader by the panel's height. Swap the
+   children in one operation instead. */
+(() => {
+  if (!window.htmx) return;
+  const ATOMIC = "innerHTMLAtomic";
+
+  htmx.defineExtension("atomic-swap", {
+    isInlineSwap: (style) => style === ATOMIC,
+    handleSwap(style, target, fragment) {
+      if (style !== ATOMIC) return false;
+      const nodes = [...fragment.childNodes];
+      target.replaceChildren(...nodes);
+      // Returning the elements makes htmx settle, process and announce them
+      // exactly as it does for the nodes its own innerHTML swap inserts.
+      return nodes.filter((n) => n.nodeType === Node.ELEMENT_NODE);
+    },
+  });
+
+  /* A swap can still change the page's height (a value that wraps to a second
+     line). Engines with scroll anchoring absorb that; Safari before 27 does
+     not, so when the whole target sits above the viewport, put the difference
+     back. The document's height, not the target's: `#live` grows inside a
+     capped well that holds the page height, and its own delta would move the
+     page for no reason. A target that is on screen is left alone — its content
+     changing in place is what the refresh is for. */
+  if (CSS.supports("overflow-anchor", "auto")) return;
+  const swapped = new WeakMap();
+  document.body.addEventListener("htmx:beforeSwap", (e) => {
+    const target = e.detail.target;
+    if (!target || target.getBoundingClientRect().bottom >= 0) return;
+    swapped.set(target, { y: window.scrollY, h: document.documentElement.scrollHeight });
+  });
+  document.body.addEventListener("htmx:afterSwap", (e) => {
+    const target = e.detail.target;
+    const before = swapped.get(target);
+    if (!before) return;
+    swapped.delete(target);
+    const delta = document.documentElement.scrollHeight - before.h;
+    // Set the intended position rather than adding to the current one: a
+    // shrink at the very bottom is clamped by the browser before this runs,
+    // and a second subtraction would overshoot. The browser clamps the value.
+    if (delta) window.scrollTo(0, before.y + delta);
+  });
+})();

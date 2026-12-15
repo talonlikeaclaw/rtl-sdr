@@ -11,7 +11,7 @@
   <script src="/htmx.min.js"></script>
   <script src="/app.js" defer></script>
 </head>
-<body>
+<body hx-ext="atomic-swap">
   <a class="skip" href="#main">Skip to content</a>
 
   <div class="bg" aria-hidden="true">
@@ -52,7 +52,7 @@
                guard a 5 s tick replaced the focused row link and dropped the
                keyboard user on <body> — the Focus-Safe Refresh Rule applies
                here, not only on /coverage. #}
-            <div id="live" hx-get="/partials/live"
+            <div id="live" hx-get="/partials/live" hx-swap="innerHTMLAtomic"
                  hx-trigger="load, every 5s [document.visibilityState === 'visible' && !(document.activeElement && document.activeElement.closest('#live'))]">
               {% include "partials/live.html" %}
             </div>
@@ -62,7 +62,7 @@
 
       <section class="glass panel" aria-label="Summary">
         <h2>Summary</h2>
-        <div id="cards" hx-get="/partials/cards"
+        <div id="cards" hx-get="/partials/cards" hx-swap="innerHTMLAtomic"
              hx-trigger="every 10s [document.visibilityState === 'visible' && !(document.activeElement && document.activeElement.closest('#cards'))]">
           {% include "partials/cards.html" %}
         </div>
@@ -70,13 +70,13 @@
 
       <section class="glass panel" aria-label="Feeder">
         <h2>Feeder</h2>
-        <div id="feed" hx-get="/partials/feed"
+        <div id="feed" hx-get="/partials/feed" hx-swap="innerHTMLAtomic"
              hx-trigger="load, every 30s [document.visibilityState === 'visible' && !(document.activeElement && document.activeElement.closest('#feed'))]">
           {% include "partials/feed.html" %}
         </div>
       </section>
 
-      <section class="glass panel" aria-label="All-time fleet" id="fleet-panel" hx-sync="#fleet-panel:replace">
+      <section class="glass panel" aria-label="All-time fleet" id="fleet-panel" hx-sync="#fleet-panel:replace" hx-swap="innerHTMLAtomic">
         <h2>All-time fleet</h2>
         <form id="fleet-controls" hx-get="/partials/table" hx-target="#fleet"
               hx-include="#fleet-sort, #fleet-dir">
@@ -206,7 +206,7 @@
         </div>
         <div id="fleet-tick" hx-get="/partials/table/rows"
              hx-trigger="every 60s [document.activeElement.id !== 'fleet-search' && document.visibilityState === 'visible']"
-             hx-target="#fleet-rows" hx-swap="innerHTML"
+             hx-target="#fleet-rows" hx-swap="innerHTMLAtomic"
              hx-sync="#fleet-panel:queue last"
              hx-include="#fleet-controls, #fleet-page, #fleet-sort, #fleet-dir"></div>
       </section>
@@ -239,7 +239,7 @@
       <section class="glass panel" aria-label="Emergency log">
         <h2>Emergency log</h2>
         <div class="table-wrap">
-          <div id="emergencies" hx-get="/partials/emergencies" hx-trigger="every 30s">
+          <div id="emergencies" hx-get="/partials/emergencies" hx-swap="innerHTMLAtomic" hx-trigger="every 30s">
             {% include "partials/emergencies.html" %}
           </div>
         </div>

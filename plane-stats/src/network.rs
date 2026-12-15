@@ -296,14 +296,14 @@ async fn poll_loop(db: Db, client: reqwest::Client, cfg: Config, lat: f64, lon: 
                 tracing::warn!("adsb.fi rate limited; backing off 60 s");
                 backoff_until = now_epoch() + 60.0;
             }
-            Err(FetchError::Other(e)) => {
+            Err(FetchError::Failed { short, detail }) => {
                 update_view(|v| {
                     v.ok = false;
-                    v.error = Some(e.clone());
+                    v.error = Some(short.clone());
                     v.status.ok = false;
-                    v.status.error = Some(e.clone());
+                    v.status.error = Some(short.clone());
                 });
-                tracing::warn!("network poll failed: {e}");
+                tracing::warn!("network poll failed: {detail}");
             }
         }
         tokio::time::sleep(Duration::from_secs_f64(cfg.poll_secs)).await;
@@ -312,7 +312,22 @@ async fn poll_loop(db: Db, client: reqwest::Client, cfg: Config, lat: f64, lon: 
 
 enum FetchError {
     RateLimited,
-    Other(String),
+    /// `short` is what an operator reads in the feeder card and on /coverage;
+    /// `detail` (the whole reqwest error, URL included) stays in the log.
+    Failed { short: String, detail: String },
+}
+
+fn failed(e: reqwest::Error) -> FetchError {
+    let short = if e.is_timeout() {
+        "request timed out"
+    } else if e.is_connect() {
+        "connection failed"
+    } else if e.is_decode() {
+        "bad response"
+    } else {
+        "request failed"
+    };
+    FetchError::Failed { short: short.into(), detail: e.to_string() }
 }
 
 async fn fetch_v3(
@@ -325,21 +340,21 @@ async fn fetch_v3(
         "{}/v3/lat/{lat}/lon/{lon}/dist/{:.0}",
         cfg.api, cfg.radius
     );
-    let resp = client
-        .get(url)
-        .send()
-        .await
-        .map_err(|e| FetchError::Other(e.to_string()))?;
+    let resp = client.get(url).send().await.map_err(failed)?;
     if resp.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
         return Err(FetchError::RateLimited);
     }
     if !resp.status().is_success() {
-        return Err(FetchError::Other(format!("HTTP {}", resp.status())));
+        let status = resp.status();
+        return Err(FetchError::Failed {
+            short: format!("HTTP {status}"),
+            detail: format!("HTTP {status}"),
+        });
     }
-    let body: V3Response = resp
-        .json()
-        .await
-        .map_err(|e| FetchError::Other(e.to_string()))?;
+    let body: V3Response = resp.json().await.map_err(|e| FetchError::Failed {
+        short: "bad response".into(),
+        detail: e.to_string(),
+    })?;
     Ok(body.ac.into_iter().filter_map(normalize).collect())
 }
 

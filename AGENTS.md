@@ -254,6 +254,11 @@ Daily ledger (`day_aircraft`) and `/today`:
   contacts. Both start at deploy — no backfill from `visits`.
 - `/coverage` diffs a 60 s rolling network set (`recent`) against local
   `aircraft.last_seen`, so one missed poll cannot create a false "unique".
+- A failed v3 attempt is a warning, not a stale comparison:
+  `NetworkCoverage::stale` is the age of the last good data (60 s live window),
+  so a timeout does not blank the cards while the rolling set is current. The UI
+  gets a short reason (`request timed out`, `HTTP 503`); the full reqwest error
+  and URL stay in the log.
 - `FEED_JSON` (`/run/adsbfi-feed/aircraft.json`) is mounted read-only from the
   host feeder; the dashboard Feeder card is the only reader.
 - Lock order: `network::latest()` before `db_lock`; `update_view` before the
@@ -345,6 +350,13 @@ Refresh model (do not "simplify" back to a whole-table tick):
 - `#live` and `#cards` carry the same `closest('#…')` focus guard as `#coverage`
   on their `hx-trigger`: without it a 5 s tick replaced the focused row link and
   dropped the keyboard user on `<body>`.
+- Every htmx swap is `hx-swap="innerHTMLAtomic"` (the `atomic-swap` extension in
+  `app.js`, enabled by `hx-ext` on `<body>`; inherited by the fleet controls from
+  `#fleet-panel`). htmx's default innerHTML swap inserts the new children before
+  removing the old ones, so the target is briefly doubled — on iOS Safari (no
+  scroll anchoring before Safari 27) that transient height moved the page on
+  every tick. `app.js` also restores the scroll offset when a swap that is
+  entirely above the viewport changes the document height.
 - `stats()` is cached for 10 s (`stats_cached`) because it is 16 all-time
   aggregates; `/api/stats` stays uncached.
 - `poll_hour` is the hourly `MAX(aircraft_count)` rollup the cards read instead

@@ -11,7 +11,7 @@
   <script src="/htmx.min.js"></script>
   <script src="/app.js" defer></script>
 </head>
-<body>
+<body hx-ext="atomic-swap">
   <a class="skip" href="#main">Skip to content</a>
 
   <div class="bg" aria-hidden="true">
@@ -45,7 +45,7 @@
          panel, pushing the missed count 900px past the fold. #}
       <section class="glass panel" aria-label="Coverage">
         <h2>Coverage</h2>
-        <div id="coverage" hx-get="/partials/coverage"
+        <div id="coverage" hx-get="/partials/coverage" hx-swap="innerHTMLAtomic"
              hx-trigger="every 10s [document.visibilityState === 'visible' && !(document.activeElement && document.activeElement.closest('#coverage'))]">
           {% include "partials/coverage.html" %}
         </div>

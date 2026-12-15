@@ -3095,16 +3095,13 @@ pub struct NetworkCoverage {
 
 impl NetworkCoverage {
     pub fn status_str(&self) -> String {
-        if self.ok {
-            match self.age_secs {
-                Some(a) => format!("network poll {a:.0}s ago"),
-                None => "network poll never completed".into(),
-            }
-        } else {
-            match &self.error {
+        match self.age_secs {
+            None => "network poll never completed".into(),
+            Some(a) if !self.stale => format!("network poll {a:.0}s ago"),
+            Some(_) => match &self.error {
                 Some(e) => format!("network unavailable: {e}"),
                 None => "network unavailable".into(),
-            }
+            },
         }
     }
 }
@@ -3222,7 +3219,11 @@ pub fn network_coverage(db: &Db, now: f64) -> rusqlite::Result<NetworkCoverage> 
     });
 
     let age_secs = view.fetched_at.map(|t| (now - t).max(0.0));
-    let stale = !view.ok || age_secs.map_or(true, |a| a > LIVE_WINDOW_SECS);
+    // Stale means the last good data is older than the live window — the
+    // window the comparison itself uses — not that one attempt timed out.
+    // adsb.fi answers in 4–22 s in bad periods; a 10 s timeout must not blank
+    // the comparison while a 3 s old set is still current.
+    let stale = age_secs.map_or(true, |a| a > LIVE_WINDOW_SECS);
     Ok(NetworkCoverage {
         fetched_at: view.fetched_at,
         age_secs,

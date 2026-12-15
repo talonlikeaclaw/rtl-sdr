@@ -334,7 +334,8 @@ desktop and still fits a phone without a second layout.
   changing aircraft count never pushes the summary down — iOS Safari has no scroll
   anchoring, and a content-sized panel turned every 5 s tick into a page jump. The
   `.table-wrap` itself is `max-height` only, so a 3-aircraft sky shows three rows on
-  glass instead of 139px of empty bordered well.
+  glass instead of 139px of empty bordered well. Holding the height is only half the
+  guard: every refresh target also swaps atomically (The Atomic Swap Rule).
 - **Below 640px a wide table keeps the columns that answer its panel.** `/today`'s
   records drop Previous best and Aircraft to leave Metric · Today · Status; `/countries`
   drops Types, Best range and Last heard and shrinks the sticky country cell to flag +
@@ -491,13 +492,26 @@ carries an MLAT badge and an adsb.fi link. An empty state is a sibling of the ta
 a row inside it. The 10 s htmx refresh pauses while focus is inside the region and
 announces only live/stale transitions through a polite live region.
 
-**The Stale Rule.** A stale network poll never reads as current: every network-derived
-card shows `-` and names the last good poll; local counts stay live.
+**The Stale Rule.** A network poll is stale when its last good data is older than the 60 s
+live window the comparison uses — not when a single attempt failed. adsb.fi can answer in
+4–22 s in a bad period, and a 10 s timeout must not blank a comparison whose last set is
+still seconds old. When it is stale, every network-derived card shows `-` and names the
+last good poll; local counts stay live. The reason is one short sentence (`request timed
+out`, `HTTP 503`); the full reqwest error and URL stay in the log.
 
 **The Focus-Safe Refresh Rule.** An auto-refreshing region pauses while focus is inside
 it — `#coverage`, `#live` and `#cards` all carry the `closest('#…')` guard on their
 `hx-trigger`, and status changes are announced through a polite live region rather than by
 replacing the focused content.
+
+**The Atomic Swap Rule.** Every htmx target replaces its children in one operation
+(`hx-swap="innerHTMLAtomic"`, defined in `app.js`), never htmx's default
+insert-then-remove. The default holds both copies of the panel for an instant; iOS Safari
+has no scroll anchoring before Safari 27 (September 2026), so a tick could move the page
+under the reader by the panel's own height — `#cards` is 1,045px on a phone. Where the
+swap still changes a panel's height, `app.js` puts the difference back when the whole
+panel is above the viewport, and leaves a panel that is on screen alone: its content
+changing in place is what the refresh is for.
 
 ### Feeder status (dashboard)
 A six-item key/value grid, not a table: Feed client, Network API, Feeder recognized,
@@ -747,6 +761,9 @@ One noun per concept, everywhere. These are the words; anything else is a bug.
   headers, and keep the skip link first in `<body>`.
 - **Do** pause an auto-refreshing region while focus is inside it, and announce only
   status transitions through a polite live region.
+- **Do** swap an htmx region with `innerHTMLAtomic`; the default innerHTML swap inserts
+  the new children before removing the old ones, and the transient doubled height moves
+  the page on iOS Safari.
 - **Do** render an empty state outside a horizontally scrolling table; a one-line state
   must not inherit the table's width or scroll.
 - **Do** label stale network data: network-derived cards show `-` and `last good poll`;
