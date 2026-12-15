@@ -1,12 +1,10 @@
-//! HTTP fetchers and background polling tasks.
+//! HTTP fetchers and error mapping shared by the poll scheduler.
 
 use std::time::Duration;
 
 use reqwest::Client;
+use serde::de::DeserializeOwned;
 use url::Url;
-
-use crate::model::Stats;
-use crate::state::SharedState;
 
 /// A failed fetch with a short UI message and a full log detail.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -18,7 +16,7 @@ pub struct FetchError {
 }
 
 impl FetchError {
-    fn new(short: impl Into<String>, detail: impl Into<String>) -> Self {
+    pub(crate) fn new(short: impl Into<String>, detail: impl Into<String>) -> Self {
         Self {
             short: short.into(),
             detail: detail.into(),
@@ -35,18 +33,12 @@ pub fn build_client() -> Result<Client, String> {
         .map_err(|e| format!("build HTTP client: {e}"))
 }
 
-/// Builds the `/api/stats` endpoint from a plane-stats base URL.
-pub fn stats_url(base: &Url) -> Result<Url, String> {
-    base.join("api/stats")
-        .map_err(|e| format!("build stats URL: {e}"))
-}
-
-/// Fetches and parses `/api/stats`.
-pub async fn fetch_stats(
+/// Fetches and parses one JSON endpoint.
+pub async fn fetch_json<T: DeserializeOwned>(
     client: &Client,
     url: &Url,
     timeout: Duration,
-) -> Result<Stats, FetchError> {
+) -> Result<T, FetchError> {
     let response = match client.get(url.clone()).timeout(timeout).send().await {
         Ok(response) => response,
         Err(error) => {
@@ -76,33 +68,6 @@ pub async fn fetch_stats(
         FetchError::new(short, format!("GET {url}: {error}"))
     })?;
 
-    serde_json::from_slice::<Stats>(&bytes)
+    serde_json::from_slice::<T>(&bytes)
         .map_err(|error| FetchError::new("invalid JSON", format!("GET {url}: {error}")))
-}
-
-/// Polls `/api/stats` immediately, then sleeps for `interval` after each attempt.
-///
-/// Checkpoint 4 replaces this simple loop with the shared poll scheduler and
-/// per-endpoint backoff.
-pub async fn poll_stats_loop(
-    shared: SharedState,
-    client: Client,
-    url: Url,
-    interval: Duration,
-    timeout: Duration,
-) {
-    let interval = interval.max(Duration::from_millis(1));
-    loop {
-        match fetch_stats(&client, &url, timeout).await {
-            Ok(stats) => {
-                tracing::debug!(url = %url, "stats fetch succeeded");
-                shared.publish_stats_ok(stats);
-            }
-            Err(error) => {
-                tracing::warn!(url = %url, error = %error.detail, "stats fetch failed");
-                shared.publish_stats_err(error.short);
-            }
-        }
-        tokio::time::sleep(interval).await;
-    }
 }

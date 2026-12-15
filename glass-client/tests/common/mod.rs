@@ -282,6 +282,72 @@ pub fn load_fixture(rel: &str) -> Value {
     serde_json::from_str(&text).unwrap_or_else(|e| panic!("parse fixture {}: {e}", path.display()))
 }
 
+/// Sample aircraft hex from the aircraft detail fixture.
+pub fn sample_profile_hex() -> String {
+    load_fixture("plane_stats/aircraft_hex.json")["aircraft"]["hex"]
+        .as_str()
+        .expect("aircraft_hex fixture has aircraft.hex")
+        .to_string()
+}
+
+/// Sample type designator from the type detail fixture.
+pub fn sample_type_code() -> String {
+    load_fixture("plane_stats/type_code.json")["type"]["designator"]
+        .as_str()
+        .expect("type_code fixture has type.designator")
+        .to_string()
+}
+
+/// Mock HTTP routes serving every fixture endpoint used by the poller.
+pub fn fixture_routes() -> Vec<(String, mock::MockResponse)> {
+    let response = |rel: &str| mock::MockResponse::json(&load_fixture(rel));
+    let mut routes = vec![
+        ("/api/stats".to_string(), response("plane_stats/stats.json")),
+        ("/api/live".to_string(), response("plane_stats/live.json")),
+        ("/api/feed".to_string(), response("plane_stats/feed.json")),
+        ("/api/today".to_string(), response("plane_stats/today.json")),
+        (
+            "/api/emergencies".to_string(),
+            response("plane_stats/emergencies.json"),
+        ),
+        (
+            "/api/activity".to_string(),
+            response("plane_stats/activity.json"),
+        ),
+        (
+            "/api/records".to_string(),
+            response("plane_stats/records.json"),
+        ),
+        (
+            "/api/coverage".to_string(),
+            response("plane_stats/coverage.json"),
+        ),
+        ("/api/polar".to_string(), response("plane_stats/polar.json")),
+        ("/api/types".to_string(), response("plane_stats/types.json")),
+        (
+            "/api/countries".to_string(),
+            response("plane_stats/countries.json"),
+        ),
+        (
+            "/api/aircraft".to_string(),
+            response("plane_stats/aircraft.json"),
+        ),
+        (
+            "/data/aircraft.json".to_string(),
+            response("tar1090/aircraft.json"),
+        ),
+    ];
+    routes.push((
+        format!("/api/aircraft/{}", sample_profile_hex()),
+        response("plane_stats/aircraft_hex.json"),
+    ));
+    routes.push((
+        format!("/api/type/{}", sample_type_code()),
+        response("plane_stats/type_code.json"),
+    ));
+    routes
+}
+
 pub fn require_keys(value: &Value, keys: &[&str], context: &str) {
     let obj = value
         .as_object()

@@ -7,5 +7,6 @@ pub mod app;
 pub mod config;
 pub mod model;
 pub mod net;
+pub mod poll;
 pub mod state;
 pub mod theme;

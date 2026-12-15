@@ -24,6 +24,8 @@ pub struct PollConfig {
     pub live_timeout: Duration,
     /// Request timeout for plane-stats endpoints.
     pub slow_timeout: Duration,
+    /// Maximum failed-poll backoff delay (production: 60 s).
+    pub backoff_cap: Duration,
 }
 
 impl Default for PollConfig {
@@ -35,6 +37,7 @@ impl Default for PollConfig {
             idle: Duration::from_secs(60),
             live_timeout: Duration::from_secs(3),
             slow_timeout: Duration::from_secs(10),
+            backoff_cap: Duration::from_secs(60),
         }
     }
 }
@@ -227,6 +230,7 @@ mod tests {
             "http://raspberrypi:8080/data/aircraft.json"
         );
         assert_eq!(config.poll, PollConfig::default());
+        assert_eq!(config.poll.backoff_cap, Duration::from_secs(60));
         assert!(!config.reduce_motion);
         assert!(!config.reduce_transparency);
     }

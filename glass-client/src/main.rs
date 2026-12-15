@@ -3,6 +3,7 @@ use std::time::Duration;
 use glass_client::app::GlassClient;
 use glass_client::config::Config;
 use glass_client::net;
+use glass_client::poll::{spawn_poller, EndpointUrls};
 use glass_client::state::SharedState;
 use rust_glass::{run, Options};
 use tracing_subscriber::EnvFilter;
@@ -26,14 +27,11 @@ fn main() -> Result<(), String> {
 
     let shared = SharedState::new();
     let client = net::build_client()?;
-    let stats_url = config.stats_url()?;
-    let poll_task = runtime.spawn(net::poll_stats_loop(
-        shared.clone(),
-        client,
-        stats_url,
-        config.poll.slow,
-        config.poll.slow_timeout,
-    ));
+    let urls = EndpointUrls::new(config.plane_stats_url.clone(), config.tar1090_url.clone());
+    let poller = {
+        let _guard = runtime.enter();
+        spawn_poller(shared.clone(), client, urls, config.poll.clone())
+    };
 
     let options = Options {
         title: "glass-client".into(),
@@ -43,7 +41,7 @@ fn main() -> Result<(), String> {
     };
     let app = GlassClient::new(shared, config.reduce_motion, config.reduce_transparency);
     let result = run(options, app);
-    poll_task.abort();
+    poller.abort();
     runtime.shutdown_timeout(Duration::from_millis(250));
     result
 }

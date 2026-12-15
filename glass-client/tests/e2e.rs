@@ -1,7 +1,9 @@
 mod common;
 
 use glass_client::app::GlassClient;
+use glass_client::config::PollConfig;
 use glass_client::net;
+use glass_client::poll::{self, EndpointUrls};
 use glass_client::state::SharedState;
 use rust_glass::accessibility::Role;
 use rust_glass::headless::Headless;
@@ -12,7 +14,7 @@ use rust_glass::App;
 use std::time::Duration;
 use url::Url;
 
-use common::mock::{MockResponse, MockServer};
+use common::mock::MockServer;
 
 const WIDTH: u32 = 960;
 const HEIGHT: u32 = 600;
@@ -155,16 +157,11 @@ async fn headless_shows_loading_then_fetched_stats_value() {
         "first frame must not show fetched data: {before:?}"
     );
 
-    let server = MockServer::start([("/api/stats", MockResponse::json(&fixture))]).await;
+    let server = MockServer::start(common::fixture_routes()).await;
     let base = Url::parse(server.base_url()).expect("base URL");
+    let urls = EndpointUrls::new(base.clone(), base);
     let client = net::build_client().expect("HTTP client");
-    let handle = tokio::spawn(net::poll_stats_loop(
-        shared.clone(),
-        client,
-        net::stats_url(&base).expect("stats URL"),
-        Duration::from_secs(60),
-        Duration::from_secs(2),
-    ));
+    let poller = poll::spawn_poller(shared.clone(), client, urls, PollConfig::default());
 
     let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
     let mut got = None;
@@ -189,12 +186,27 @@ async fn headless_shows_loading_then_fetched_stats_value() {
         "fetched stats value missing from UI: {after:?}"
     );
     assert!(
+        after
+            .iter()
+            .any(|l| l.starts_with("stats age: ") && l.ends_with("(connected)")),
+        "relative age/status missing from UI: {after:?}"
+    );
+    let repaint_deadline = h
+        .ctx
+        .repaint_deadline()
+        .expect("visible age must schedule a repaint");
+    assert!(
+        repaint_deadline > h.ctx.time && repaint_deadline <= h.ctx.time + 1.01,
+        "expected a 1 Hz age repaint, got deadline {repaint_deadline} at time {}",
+        h.ctx.time
+    );
+    assert!(
         server.requests().iter().any(|r| r == "/api/stats"),
         "mock server must receive the stats request"
     );
 
     let pixels = h.pixels();
-    let path = common::save_png("checkpoint-2-stats", WIDTH, HEIGHT, &pixels);
+    let path = common::save_png("checkpoint-4-stats", WIDTH, HEIGHT, &pixels);
     eprintln!("saved headless artifact {}", path.display());
-    handle.abort();
+    poller.abort();
 }

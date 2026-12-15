@@ -1,10 +1,13 @@
-//! App shell. Checkpoint 2 adds the `/api/stats` snapshot to the skeleton
-//! window. Navigation and the remaining screens arrive in later checkpoints.
+//! App shell. Navigation and full dashboard screens arrive in Checkpoints 5+.
+//! This skeleton still reads only the stats snapshot and requests a 1 Hz
+//! repaint while a relative age is visible.
+
+use std::time::{Duration, Instant};
 
 use rust_glass::accessibility::Role;
 use rust_glass::prelude::*;
 
-use crate::state::SharedState;
+use crate::state::{SharedState, SnapshotStatus};
 use crate::theme;
 
 /// Root application state.
@@ -49,7 +52,9 @@ impl App for GlassClient {
     }
 
     fn update(&mut self, ctx: &mut Context, _info: &FrameInfo) {
+        self.shared.acknowledge_frame();
         let snapshot = self.shared.stats();
+        let now = Instant::now();
 
         let screen = ctx.screen;
         ctx.background().gradient(
@@ -86,6 +91,13 @@ impl App for GlassClient {
                 match (&snapshot.data, &snapshot.last_error) {
                     (Some(stats), _) => {
                         ui.label(&format!("all-time aircraft: {}", stats.total_aircraft));
+                        if let Some(age) = snapshot.age_secs(now) {
+                            ui.styled_text(
+                                &format!("stats age: {age}s ({})", snapshot.status().label()),
+                                TextStyle::new(11.5),
+                                theme::FAINT_SLATE,
+                            );
+                        }
                         if let Some(error) = &snapshot.last_error {
                             ui.styled_text(
                                 &format!("last stats error: {error}"),
@@ -96,6 +108,13 @@ impl App for GlassClient {
                     }
                     (None, Some(error)) => {
                         ui.label(&format!("stats error: {error}"));
+                        if snapshot.status() == SnapshotStatus::Offline {
+                            ui.styled_text(
+                                "stats status: offline",
+                                TextStyle::new(11.5),
+                                theme::FAINT_SLATE,
+                            );
+                        }
                     }
                     (None, None) => {
                         ui.label("stats: waiting for data");
@@ -107,5 +126,9 @@ impl App for GlassClient {
                     self.clicks += 1;
                 }
             });
+
+        if snapshot.data.is_some() {
+            ctx.request_repaint_after(Duration::from_secs(1));
+        }
     }
 }

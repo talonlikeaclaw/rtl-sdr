@@ -9,10 +9,12 @@ client.
 
 ## Status
 
-**Checkpoint 3 of 9 is complete.** All plane-stats and tar1090 endpoints now
-have tolerant serde models and fixture/edge test coverage. The running app
-still only fetches `/api/stats`; navigation and the other screens are not
-implemented yet.
+**Checkpoint 4 of 9 is complete.** A shared poller now fetches every fixed
+plane-stats and tar1090 endpoint with per-endpoint backoff and timeouts.
+Keyed fleet/profile/type snapshots, demand signals, bounded caching,
+connected/stale/offline classification, a coalesced UI waker, and 1 Hz age
+repaints are implemented. The skeleton window still displays only the stats
+snapshot; navigation and the real dashboard screens are Checkpoint 5+.
 
 | Part | Status |
 |---|---|
@@ -21,16 +23,21 @@ implemented yet.
 | Config, `--pi`, URL/poll/theme environment variables | Working |
 | Tolerant serde models for all plane-stats and tar1090 endpoints | Working |
 | Custom tar1090 altitude handling (`"ground"`, null, feet) | Working |
-| `/api/stats` fetch task, timeout, gzip, shared snapshot, UI waker | Working |
-| First frame loading state + fetched `all-time aircraft` value | Working |
-| `/api/stats` error state keeps last good data | Working |
+| Shared scheduler for all fixed endpoints | Working |
+| Per-endpoint timeouts, 2× backoff to 60 s, reset on success | Working |
+| Per-endpoint snapshots + connected/stale/offline classification | Working |
+| Keyed fleet/profile/type snapshots + latest-wins generations | Working |
+| Demand signals for Fleet, aircraft profile, and type profile | Working |
+| Bounded keyed cache (8 entries per resource) | Working |
+| Coalesced UI waker + 1 Hz age repaint | Working |
+| No `/api/aircraft` polling while Fleet is closed | Working |
+| Skeleton stats panel + loading/error/stale states | Working |
 | Fixture capture script and checked-in fixtures | Working |
 | Edge fixtures for every model | Working |
 | Offline fixture contract tests + model tests + unit tests | Working |
-| Mock HTTP server and fetch/poll tests | Working |
+| Mock HTTP server, fetch, cadence, demand, backoff tests | Working |
 | Live Pi contract test (typed models + removed-key drift) | Working |
 | Headless GPU E2E smoke tests + PNG artifacts | Working |
-| Shared scheduler, per-endpoint backoff, demand polling | Planned — Checkpoint 4 |
 | Navigation and real dashboard screens | Planned — Checkpoints 5–8 |
 | Resilience polish, docs polish, CI workflow | Planned — Checkpoint 9 |
 
@@ -97,10 +104,11 @@ Close the window normally to exit. The current window contains:
 - A `Smoke test` button and counter.
 - A stats line with one of these values:
   - `stats: waiting for data` before the first fetch completes.
-  - `all-time aircraft: <N>` after `/api/stats` succeeds.
-  - `stats error: <reason>` if the fetch fails with no prior data.
-  - `last stats error: <reason>` under the last good value after a later
-    failure.
+  - `all-time aircraft: <N>` after `/api/stats` succeeds, followed by
+    `stats age: <N>s (connected|stale)` and a `last stats error: <reason>` line
+    when the latest fetch failed.
+  - `stats error: <reason>` if the fetch fails with no prior data, followed by
+    `stats status: offline`.
 
 Compare the displayed value with the API:
 
@@ -154,17 +162,23 @@ The default test run includes:
 - **`tests/models.rs`** — deserializes every fixture into its typed model,
   checks every edge fixture, and verifies malformed payloads return errors
   without panics.
-- **`tests/net.rs`** — starts the mock HTTP server. It checks fixture fetch,
-  request path logging, HTTP 503, malformed JSON, timeouts, and poller
-  publication into shared state.
+- **`tests/net.rs`** — checks JSON fetch success, request path logging, HTTP
+  503, malformed JSON, and timeouts.
+- **`tests/poll.rs`** — starts the mock server with all fixture routes. It
+  checks fixed endpoint paths and cadence, no demand polling before demand, no
+  `/api/aircraft` polling while Fleet is closed, canonical Fleet query params,
+  latest-wins discarded responses, demand switching without unrelated fetches,
+  stale-data retention, error isolation, backoff retry bounds, recovery, and
+  that a failing profile does not delay stats polling.
 - **`tests/e2e.rs`** — runs the real app with `rust-glass::headless::Headless`.
   It checks accessibility labels/roles, gradient pixels, custom-paint pixels,
-  scripted button clicks, first-frame loading state, and the fetched stats value
-  after the poller publishes. PNG artifacts go to:
+  scripted button clicks, first-frame loading state, the fetched stats value
+  after the poller publishes, the visible age/status line, and the 1 Hz repaint
+  deadline. PNG artifacts go to:
 
   ```text
   target/glass-e2e/checkpoint-1-skeleton.png
-  target/glass-e2e/checkpoint-2-stats.png
+  target/glass-e2e/checkpoint-4-stats.png
   ```
 
   The path uses `CARGO_TARGET_TMPDIR` when Cargo sets it; otherwise it falls
@@ -250,9 +264,10 @@ glass-client/
 │   ├── main.rs             # config, tracing, tokio runtime, poller, run()
 │   ├── config.rs           # URLs, PollConfig, --pi/env parsing and validation
 │   ├── model.rs            # tolerant serde models for all endpoints
-│   ├── state.rs            # SharedState, Snapshot, publish/error, waker
-│   ├── net.rs              # HTTP client, fetch_stats, poll_stats_loop
-│   ├── app.rs              # GlassClient App
+│   ├── state.rs            # snapshots, keyed caches, demand, coalesced waker
+│   ├── net.rs              # HTTP client and generic JSON fetch/error mapping
+│   ├── poll.rs             # scheduler, backoff, endpoint URLs, poll tasks
+│   ├── app.rs              # GlassClient App, 1 Hz age repaint
 │   └── theme.rs            # DESIGN.md tokens + rust-glass theme setup
 └── tests/
     ├── common/
@@ -260,7 +275,8 @@ glass-client/
     │   └── mock.rs         # tiny async mock HTTP server
     ├── fixtures.rs         # offline fixture contract tests
     ├── models.rs           # fixture/edge/malformed model deserialization tests
-    ├── net.rs              # fetch, error, timeout, and poller tests
+    ├── net.rs              # JSON fetch, error, and timeout tests
+    ├── poll.rs             # cadence, demand, latest-wins, backoff tests
     ├── live_pi.rs          # ignored live Pi contract test
     ├── e2e.rs              # headless GPU E2E tests
     └── fixtures/
@@ -274,12 +290,10 @@ glass-client/
 
 See `PLAN.md` for the full architecture. The main additions are:
 
-- `src/poll.rs` — shared poll scheduler and per-endpoint backoff.
 - `src/fmt.rs` — thousands, age, duration, and altitude formatting.
 - `src/views/` — one file per screen.
-- Fetchers for live, fleet, activity, records, coverage, countries, types,
-  aircraft profile, feed, and tar1090. Models for all of these are already
-  present.
+- UI wiring that calls the existing demand API for Fleet, aircraft profile,
+  and type profile screens.
 
 ## How it works
 
@@ -288,41 +302,53 @@ flowchart LR
     Env["--pi / env"] --> Config["config.rs"]
     Main["main.rs"] --> Config
     Main --> Runtime["tokio runtime"]
-    Runtime --> Poller["net.rs poll_stats_loop"]
-    Poller -->|GET /api/stats| Pi["Pi :8081"]
-    Pi -->|JSON| Model["model.rs Stats"]
-    Model --> State["state.rs SharedState"]
-    State -->|"optional Waker wake"| App["app.rs GlassClient"]
-    App -->|"reads snapshot, never HTTP"| Panel["rust-glass window"]
+    Runtime --> Poller["poll.rs fixed + demand tasks"]
+    Poller -->|"fixed endpoints + backoff"| Pi["Pi :8081 and :8080"]
+    Pi -->|JSON| Model["model.rs"]
+    Model --> State["state.rs snapshots"]
+    UI["to be added in Checkpoint 5"] -->|"demand signals"| State
+    State -->|"coalesced Waker + 1 Hz age deadline"| App["app.rs GlassClient"]
+    App -->|"reads snapshots, never HTTP"| Panel["rust-glass window"]
 ```
 
 - `src/main.rs` initializes tracing, loads `Config`, creates a two-worker tokio
-  runtime, creates `SharedState` and the reqwest client, then spawns
-  `poll_stats_loop`. It calls `rust_glass::run` and keeps the runtime alive
-  until the window closes. It aborts the poll task and shuts down the runtime
-  after `run` returns.
+  runtime, creates `SharedState` and the reqwest client, then spawns the shared
+  poller. It calls `rust_glass::run` and keeps the runtime alive until the
+  window closes. It aborts the poller and shuts down the runtime after `run`
+  returns.
 - `src/config.rs` parses defaults, environment variables, and `--pi`. The parse
   function takes a closure for environment lookup, so tests do not mutate
   process environment variables. Base URLs gain a trailing slash so later
-  relative joins preserve any path prefix.
-- `src/state.rs` stores `Snapshot<Stats>` with `data`, `fetched_at`,
-  `last_error`, and `attempts`. A successful publish replaces data and clears
-  the error. A failed publish keeps the last good data and sets the error.
-  Writes call `wake()` if a window waker is stored.
+  relative joins preserve any path prefix. `PollConfig` also carries injectable
+  intervals, timeouts, and the device backoff cap (60 s by default).
+- `src/state.rs` stores one typed `Snapshot` per fixed endpoint plus keyed
+  `KeyedSnapshots` for Fleet, aircraft profile, and type profile. Every snapshot
+  holds data, `fetched_at`, `last_error`, `attempts`, and `generation`; status
+  classifies it as loading, connected, stale, or offline. Keyed resources use
+  latest-wins generations and a bounded 8-entry cache. `Demand` is published
+  through a `watch` channel; activating/deactivating a keyed resource bumps its
+  generation synchronously so stale responses are discarded. Publish calls
+  request a UI wake; multiple requests coalesce until the app acknowledges its
+  frame.
 - `src/net.rs` sends requests with a per-request timeout and gzip support.
   Errors carry a short UI reason (`request timed out`, `request failed`,
-  `HTTP 503`, `invalid JSON`) and a full detail string for logs. The poll loop
-  fetches immediately, publishes success or failure, then sleeps for the
-  interval. It is a simple loop for Checkpoint 2. Checkpoint 4 replaces it with
-  the shared scheduler and 2× backoff.
+  `HTTP 503`, `invalid JSON`) and a full detail string for logs.
+- `src/poll.rs` defines the fixed endpoint set, URL builders, `ResourceSchedule`
+  (manual-clock-testable backoff), and the async poller. Every fixed endpoint
+  runs its own loop and timeout. Failed polls double the delay up to the cap;
+  success resets it. The demand watcher starts, cancels, and restarts Fleet,
+  aircraft-profile, and type-profile tasks when their key/generation changes.
+  Fleet uses canonical server query parameters and is never polled while
+  closed.
 - `src/app.rs` implements rust-glass `App`. In `setup`, it applies the theme and
   stores `ctx.waker()` when present. `Headless` has no window, so its waker is
-  `None`; the app must tolerate that. In `update`, it copies the current stats
-  snapshot, paints the backdrop and panel, and shows the loading, value, or
-  error line. It never does HTTP on the UI thread.
-- The poller publishes into shared state and calls `Waker::wake()`. rust-glass
-  draws only when something changes, so the wake is what shows new data without
-  waiting for mouse movement.
+  `None`; the app must tolerate that. In `update`, it acknowledges any pending
+  wake, copies the current stats snapshot, paints the backdrop and panel, and
+  shows the loading, value, age/status, or error line. While age is visible it
+  requests a repaint after 1 second. It never does HTTP on the UI thread.
+- The poller publishes into shared state and calls `Waker::wake()` through the
+  coalescing gate. rust-glass draws only when something changes, so the wake is
+  what shows new data without waiting for mouse movement.
 
 ## Maintenance rules
 
@@ -361,8 +387,8 @@ flowchart LR
 | 1 | De-risk, harness, fixture harvest | Complete |
 | 2 | Walking skeleton and first fetch | Complete |
 | 3 | Full models and contract coverage | Complete |
-| 4 | State machine, scheduler, demand polling | Next |
-| 5 | Shell, theme, navigation, status | Planned |
+| 4 | State machine, scheduler, demand polling | Complete |
+| 5 | Shell, theme, navigation, status | Next |
 | 6 | Overview and Live | Planned |
 | 7 | Fleet and aircraft profile | Planned |
 | 8 | Remaining screens | Planned |
@@ -408,6 +434,7 @@ The fixture, config, model, state, and net tests do not need a GPU:
 cargo test --locked --test fixtures
 cargo test --locked --test models
 cargo test --locked --test net
+cargo test --locked --test poll
 ```
 
 **The live Pi test fails.**
@@ -432,5 +459,8 @@ Check that the NVIDIA driver is active with `vulkaninfo --summary`.
 - No authentication. Use it on a trusted LAN or Tailscale network only.
 - Linux/Vulkan is the primary target. Windows/DX12 and macOS/Metal support comes
   from rust-glass but is not gated on this workstation.
-- Only `/api/stats` is connected so far. The remaining endpoints, navigation,
-  tables, charts, and backoff arrive in later checkpoints.
+- All fixed endpoints are polled and stored in shared state, but the visible
+  window still shows only `/api/stats`. Demand signals for Fleet and profiles
+  exist in the state/poller layer and are wired to screens in Checkpoints 5–8.
+- Polling uses the production 60 s backoff cap; tests inject shorter intervals
+  and caps through `PollConfig`.
