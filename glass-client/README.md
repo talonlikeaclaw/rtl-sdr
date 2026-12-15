@@ -9,22 +9,28 @@ client.
 
 ## Status
 
-**Checkpoint 1 of 9 is complete.** The repository currently contains a working
-skeleton window and the test/fixture base. It does **not** connect to the Pi
-yet.
+**Checkpoint 2 of 9 is complete.** The client now reads `/api/stats` from the Pi
+and shows the total aircraft count in the window. Navigation and the other
+dashboard screens are not implemented yet.
 
 | Part | Status |
 |---|---|
 | Desktop skeleton window (gradient, glass panel, button) | Working |
 | Design colour tokens and dark theme setup | Working |
+| Config, `--pi`, URL/poll/theme environment variables | Working |
+| `/api/stats` tolerant model | Working |
+| `/api/stats` fetch task, timeout, gzip, shared snapshot, UI waker | Working |
+| First frame loading state + fetched `all-time aircraft` value | Working |
+| `/api/stats` error state keeps last good data | Working |
 | Fixture capture script and checked-in fixtures | Working |
-| Offline fixture contract tests | Working |
+| Offline fixture contract tests + unit tests | Working |
+| Mock HTTP server and fetch/poll tests | Working |
 | Ignored live Pi contract test | Working |
 | Headless GPU E2E smoke tests + PNG artifacts | Working |
-| Config, `--pi`, and URL environment variables | Planned — Checkpoint 2 |
-| `/api/stats` fetch, models, poller, shared state | Planned — Checkpoint 2+ |
+| Full models for other endpoints | Planned — Checkpoint 3 |
+| Shared scheduler, per-endpoint backoff, demand polling | Planned — Checkpoint 4 |
 | Navigation and real dashboard screens | Planned — Checkpoints 5–8 |
-| Outage handling, docs polish, CI workflow | Planned — Checkpoint 9 |
+| Resilience polish, docs polish, CI workflow | Planned — Checkpoint 9 |
 
 Check `PLAN.md` for the complete checkpoint list. Update the table above at the
 end of each checkpoint.
@@ -37,8 +43,8 @@ end of each checkpoint.
   Super. Windows/DX12 and macOS/Metal are supported by rust-glass 0.4.0, but
   Linux/Vulkan is the gated target.
 - **A desktop session** (X11 or Wayland) for the windowed app.
-- **Network route to the Pi** (LAN or Tailscale) only when you capture fixtures
-  or run the live contract test. Offline tests do not need the Pi.
+- **Network route to the Pi** (LAN or Tailscale) for the live app, fixture
+  capture, and the live contract test. Offline tests do not need the Pi.
 - `curl` and `jq` for `scripts/capture-fixtures.sh`.
 - `rustfmt` and `clippy` for the checkpoint gate.
 
@@ -47,24 +53,32 @@ you deliberately update the UI code for a new version.
 
 ## Run the app
 
-From the repository root:
+With the default Pi host name (`raspberrypi`):
 
 ```bash
 cd glass-client
 cargo run --release
 ```
 
-Or run the already-built release binary directly:
+With your own Pi host name:
 
 ```bash
-./glass-client/target/release/glass-client
+cd glass-client
+cargo run --release -- --pi raspberrypi
+cargo run --release -- --pi 192.168.1.50
+```
+
+Or use the already-built release binary:
+
+```bash
+./glass-client/target/release/glass-client --pi raspberrypi
 ```
 
 from the repository root, or:
 
 ```bash
 cd glass-client
-./target/release/glass-client
+./target/release/glass-client --pi raspberrypi
 ```
 
 If the binary is missing or stale, build it first:
@@ -74,51 +88,49 @@ cd glass-client
 cargo build --release --locked
 ```
 
-Close the window normally to exit. The current skeleton window contains:
+Close the window normally to exit. The current window contains:
 
-- A dark gradient backdrop.
-- One centered glass panel with the `glass-client` heading.
-- A custom-painted mint label.
-- A `Smoke test` button that increments a counter.
+- A dark gradient backdrop and one centered glass panel.
+- The `glass-client` heading and a custom-painted mint label.
+- A `Smoke test` button and counter.
+- A stats line with one of these values:
+  - `stats: waiting for data` before the first fetch completes.
+  - `all-time aircraft: <N>` after `/api/stats` succeeds.
+  - `stats error: <reason>` if the fetch fails with no prior data.
+  - `last stats error: <reason>` under the last good value after a later
+    failure.
 
-The skeleton does not read command-line arguments or environment variables yet.
-`--pi` and the URL variables below arrive in Checkpoint 2.
+Compare the displayed value with the API:
+
+```bash
+curl -sS http://raspberrypi:8081/api/stats | jq .total_aircraft
+```
+
+The first frame shows before the network call blocks. A slow or offline Pi must
+not freeze the window.
 
 ## Configuration
 
-### Current scripts and tests
+The binary reads command-line arguments and environment variables at startup.
+`--pi <host>` overrides both URL environment variables.
 
-The fixture capture script and the ignored live test use these environment
-variables now:
-
-| Variable | Default | Used by |
+| Setting | Default | Meaning |
 |---|---|---|
-| `PLANE_STATS_URL` | `http://raspberrypi:8081` | `capture-fixtures.sh`, `live_pi.rs` |
-| `TAR1090_URL` | `http://raspberrypi:8080` | `capture-fixtures.sh`, `live_pi.rs` |
+| `--pi <host>` | none | Sets plane-stats to `http://<host>:8081` and tar1090 to `http://<host>:8080`. Host name or IP only: no scheme, port, or path. |
+| `PLANE_STATS_URL` | `http://raspberrypi:8081` | plane-stats API base URL. Must be `http` or `https`, with no query, fragment, or credentials. |
+| `TAR1090_URL` | `http://raspberrypi:8080` | tar1090 base URL. Same validation rules. |
+| `GLASS_POLL_LIVE_SECS` | `1` | tar1090 live feed interval. |
+| `GLASS_POLL_FAST_SECS` | `10` | plane-stats fast tier, such as `/api/live`. |
+| `GLASS_POLL_SLOW_SECS` | `30` | plane-stats 30-second tier. `/api/stats` currently uses this interval. |
+| `GLASS_POLL_IDLE_SECS` | `60` | plane-stats 60-second tier. |
+| `GLASS_REDUCE_MOTION` | `0` | Set to `1`/`true`/`yes`/`on` to reduce motion in rust-glass. |
+| `GLASS_REDUCE_TRANSPARENCY` | `0` | Set to `1`/`true`/`yes`/`on` to make glass denser. |
+| `RUST_LOG` | `info` | tracing filter. Use `RUST_LOG=glass_client=debug` to log successful polls without flooding dependency debug logs. |
 
-Example with your own Pi host:
+Invalid URLs, invalid intervals, invalid boolean values, missing `--pi` values,
+and unknown arguments cause a clear startup error. They do not panic.
 
-```bash
-PLANE_STATS_URL=http://192.168.1.50:8081 \
-TAR1090_URL=http://192.168.1.50:8080 \
-./scripts/capture-fixtures.sh
-```
-
-### Planned for the app (Checkpoint 2 — not implemented yet)
-
-The desktop client will accept:
-
-- `--pi <host>` to set both base URLs from one host name.
-- `PLANE_STATS_URL` (default `http://raspberrypi:8081`).
-- `TAR1090_URL` (default `http://raspberrypi:8080`).
-- `GLASS_POLL_LIVE_SECS` (tar1090 interval, default 1).
-- `GLASS_POLL_FAST_SECS` (plane-stats `/api/live`, default 10).
-- `GLASS_POLL_SLOW_SECS` (30-second tier).
-- `GLASS_POLL_IDLE_SECS` (60-second tier).
-- `GLASS_REDUCE_MOTION=1` and `GLASS_REDUCE_TRANSPARENCY=1` (theme flags).
-
-Invalid URLs or intervals must produce a clear startup error, not a panic. The
-client stays on the LAN/Tailscale only. The APIs have no authentication.
+The client stays on the LAN/Tailscale only. The APIs have no authentication.
 
 ## Test and verify
 
@@ -132,15 +144,21 @@ cargo test --locked
 
 The default test run includes:
 
-- **Unit tests** (when present).
+- **Unit tests in `src/`** — config parsing and precedence, tolerant stats
+  parsing, snapshot publish/success/error retention, and waker safety.
 - **`tests/fixtures.rs`** — validates every fixture, nested endpoint shapes,
   synthetic edge fixtures, and fixture size limits.
+- **`tests/net.rs`** — starts the mock HTTP server. It checks fixture fetch,
+  request path logging, HTTP 503, malformed JSON, timeouts, and poller
+  publication into shared state.
 - **`tests/e2e.rs`** — runs the real app with `rust-glass::headless::Headless`.
   It checks accessibility labels/roles, gradient pixels, custom-paint pixels,
-  and scripted button clicks. It writes a PNG artifact to:
+  scripted button clicks, first-frame loading state, and the fetched stats value
+  after the poller publishes. PNG artifacts go to:
 
   ```text
   target/glass-e2e/checkpoint-1-skeleton.png
+  target/glass-e2e/checkpoint-2-stats.png
   ```
 
   The path uses `CARGO_TARGET_TMPDIR` when Cargo sets it; otherwise it falls
@@ -217,12 +235,19 @@ glass-client/
 │   └── capture-fixtures.sh
 ├── src/
 │   ├── lib.rs              # library root (exposes modules to integration tests)
-│   ├── main.rs             # thin desktop entry point
-│   ├── app.rs              # GlassClient App skeleton
+│   ├── main.rs             # config, tracing, tokio runtime, poller, run()
+│   ├── config.rs           # URLs, PollConfig, --pi/env parsing and validation
+│   ├── model.rs            # tolerant serde models (Stats so far)
+│   ├── state.rs            # SharedState, Snapshot, publish/error, waker
+│   ├── net.rs              # HTTP client, fetch_stats, poll_stats_loop
+│   ├── app.rs              # GlassClient App
 │   └── theme.rs            # DESIGN.md tokens + rust-glass theme setup
 └── tests/
-    ├── common/mod.rs       # fixtures, key checks, removed-key drift, PNG writer
+    ├── common/
+    │   ├── mod.rs          # fixtures, key checks, removed-key drift, PNG writer
+    │   └── mock.rs         # tiny async mock HTTP server
     ├── fixtures.rs         # offline fixture contract tests
+    ├── net.rs              # fetch, error, timeout, and poller tests
     ├── live_pi.rs          # ignored live Pi contract test
     ├── e2e.rs              # headless GPU E2E tests
     └── fixtures/
@@ -236,31 +261,54 @@ glass-client/
 
 See `PLAN.md` for the full architecture. The main additions are:
 
-- `src/config.rs` — URLs, `--pi`, poll config, validation.
-- `src/model.rs` — tolerant serde models for all APIs.
-- `src/net.rs` — fetch tasks, timeouts, gzip, snapshot publication.
-- `src/poll.rs` — poll scheduler and backoff logic.
-- `src/state.rs` — keyed snapshots and connected/stale/offline status.
+- `src/poll.rs` — shared poll scheduler and per-endpoint backoff.
 - `src/fmt.rs` — thousands, age, duration, and altitude formatting.
 - `src/views/` — one file per screen.
+- More models and fetchers for live, fleet, activity, records, coverage,
+  countries, types, aircraft profile, feed, and tar1090.
 
 ## How it works
 
-- `src/main.rs` sets the window options and calls `rust_glass::run` with
-  `GlassClient::default()`.
-- `GlassClient` implements the rust-glass `App` trait. `setup` applies the theme.
-  `update` describes the whole UI every frame.
-- The backdrop gradient is drawn first. Glass panels need content behind them.
-- Widgets create accessibility nodes automatically. Custom-painted content must
-  call `ui.access(...)` to create a node.
-- `tests/e2e.rs` uses `rust_glass::headless::Headless` to run the real app
-  without a window. It sends scripted pointer events and reads the accessibility
-  tree and framebuffer.
-- `Headless` has no window, so `ctx.waker()` returns `None` there. A real window
-  returns `Some(Waker)`. Later pollers must treat the waker as optional.
-- The plan keeps all HTTP on tokio tasks. `App::update` only reads snapshots.
-  Poll results wake the UI with the rust-glass waker. Relative ages use
-  `ctx.request_repaint_after(1s)`.
+```mermaid
+flowchart LR
+    Env["--pi / env"] --> Config["config.rs"]
+    Main["main.rs"] --> Config
+    Main --> Runtime["tokio runtime"]
+    Runtime --> Poller["net.rs poll_stats_loop"]
+    Poller -->|GET /api/stats| Pi["Pi :8081"]
+    Pi -->|JSON| Model["model.rs Stats"]
+    Model --> State["state.rs SharedState"]
+    State -->|"optional Waker wake"| App["app.rs GlassClient"]
+    App -->|"reads snapshot, never HTTP"| Panel["rust-glass window"]
+```
+
+- `src/main.rs` initializes tracing, loads `Config`, creates a two-worker tokio
+  runtime, creates `SharedState` and the reqwest client, then spawns
+  `poll_stats_loop`. It calls `rust_glass::run` and keeps the runtime alive
+  until the window closes. It aborts the poll task and shuts down the runtime
+  after `run` returns.
+- `src/config.rs` parses defaults, environment variables, and `--pi`. The parse
+  function takes a closure for environment lookup, so tests do not mutate
+  process environment variables. Base URLs gain a trailing slash so later
+  relative joins preserve any path prefix.
+- `src/state.rs` stores `Snapshot<Stats>` with `data`, `fetched_at`,
+  `last_error`, and `attempts`. A successful publish replaces data and clears
+  the error. A failed publish keeps the last good data and sets the error.
+  Writes call `wake()` if a window waker is stored.
+- `src/net.rs` sends requests with a per-request timeout and gzip support.
+  Errors carry a short UI reason (`request timed out`, `request failed`,
+  `HTTP 503`, `invalid JSON`) and a full detail string for logs. The poll loop
+  fetches immediately, publishes success or failure, then sleeps for the
+  interval. It is a simple loop for Checkpoint 2. Checkpoint 4 replaces it with
+  the shared scheduler and 2× backoff.
+- `src/app.rs` implements rust-glass `App`. In `setup`, it applies the theme and
+  stores `ctx.waker()` when present. `Headless` has no window, so its waker is
+  `None`; the app must tolerate that. In `update`, it copies the current stats
+  snapshot, paints the backdrop and panel, and shows the loading, value, or
+  error line. It never does HTTP on the UI thread.
+- The poller publishes into shared state and calls `Waker::wake()`. rust-glass
+  draws only when something changes, so the wake is what shows new data without
+  waiting for mouse movement.
 
 ## Maintenance rules
 
@@ -268,13 +316,17 @@ See `PLAN.md` for the full architecture. The main additions are:
   plus its checkpoint-specific live/E2E/manual check. Do not start the next
   checkpoint until the gate is green.
 - **Keep `PLAN.md` and this README current.** Update the status table and the
-  checkpoint notes when a checkpoint completes.
+  checkpoint table when a checkpoint completes.
 - **Pin `rust-glass`.** It is pre-1.0. Keep UI calls inside `app.rs` and
   `views/` so an upgrade is contained.
 - **Keep HTTP out of `update()`.** The UI thread reads snapshots only.
 - **Handle schema drift twice.** Use tolerant serde (`Option`,
   `#[serde(default)]`, ignore unknown fields) for runtime stability. Use
   explicit required-key checks and the live contract test for early warning.
+- **Keep config tests pure.** Pass argument and environment values into
+  `Config::parse`; do not mutate process environment variables in tests.
+- **Test polling with the mock server.** Use short test intervals and bounded
+  waits. Never wait for real 30- or 60-second sleeps in tests.
 - **Refresh fixtures instead of hand-editing captured files.** Keep synthetic
   edge fixtures separate under `tests/fixtures/edge/`.
 - **Keep fixtures under 100 KB.** Trim large arrays to representative samples.
@@ -293,8 +345,8 @@ See `PLAN.md` for the full architecture. The main additions are:
 | # | Checkpoint | Status |
 |---|---|---|
 | 1 | De-risk, harness, fixture harvest | Complete |
-| 2 | Walking skeleton and first fetch | Next |
-| 3 | Full models and contract coverage | Planned |
+| 2 | Walking skeleton and first fetch | Complete |
+| 3 | Full models and contract coverage | Next |
 | 4 | State machine, scheduler, demand polling | Planned |
 | 5 | Shell, theme, navigation, status | Planned |
 | 6 | Overview and Live | Planned |
@@ -303,6 +355,24 @@ See `PLAN.md` for the full architecture. The main additions are:
 | 9 | Resilience, performance, docs, release | Planned |
 
 ## Troubleshooting
+
+**The window shows `stats error: ...`.**
+Check that the Pi is reachable and the `adsb` profile is up:
+
+```bash
+curl -sS http://raspberrypi:8081/api/stats | head -c 200
+curl -sS http://raspberrypi:8080/data/aircraft.json | head -c 200
+```
+
+Use `--pi <host>` or `PLANE_STATS_URL` if the host name is different. Check
+Tailscale or LAN DNS if `raspberrypi` does not resolve. Run with
+`RUST_LOG=glass_client=debug` to see successful poll logs and full error details
+without dependency debug output.
+
+**The app exits with a configuration error.**
+Read the message. Common causes: `--pi` contains `http://` or a port, an
+interval is `0` or not a number, or a base URL has a query string or an
+unsupported scheme. `--pi` accepts a host name or IP only.
 
 **The window does not open or exits with a Vulkan error.**
 Check the Vulkan adapter:
@@ -318,22 +388,18 @@ tests fail with "no graphics adapter" if Vulkan cannot create an adapter.
 **Headless tests fail on a machine without a GPU.**
 Headless rendering still needs Vulkan. Install Mesa's software Vulkan driver
 (`mesa-vulkan-drivers` on Debian/Ubuntu) or run the GPU tests on a GPU host.
-The fixture tests do not need a GPU:
+The fixture, config, model, state, and net tests do not need a GPU:
 
 ```bash
 cargo test --locked --test fixtures
+cargo test --locked --test net
 ```
 
 **The live Pi test fails.**
-Check the Pi is reachable and the `adsb` profile is up:
-
-```bash
-curl -sS http://raspberrypi:8081/api/stats | head -c 200
-curl -sS http://raspberrypi:8080/data/aircraft.json | head -c 200
-```
-
-Use `PLANE_STATS_URL` and `TAR1090_URL` if the host name is different. Check
-Tailscale or LAN DNS if `raspberrypi` does not resolve.
+Check the Pi is reachable. Use `PLANE_STATS_URL` and `TAR1090_URL` if the host
+name is different. The live test checks schema drift; run
+`./scripts/capture-fixtures.sh` after a server update if only fixture keys are
+missing.
 
 **`cargo` fails on the Rust version.**
 rust-glass 0.4.0 requires Rust 1.90 or newer. Run `rustc --version` and
@@ -351,4 +417,5 @@ Check that the NVIDIA driver is active with `vulkaninfo --summary`.
 - No authentication. Use it on a trusted LAN or Tailscale network only.
 - Linux/Vulkan is the primary target. Windows/DX12 and macOS/Metal support comes
   from rust-glass but is not gated on this workstation.
-- The skeleton has no network connection yet. Real data starts in Checkpoint 2.
+- Only `/api/stats` is connected so far. The remaining endpoints, navigation,
+  tables, charts, and backoff arrive in later checkpoints.

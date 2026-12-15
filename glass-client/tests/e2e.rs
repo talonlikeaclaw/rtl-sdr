@@ -1,11 +1,18 @@
 mod common;
 
 use glass_client::app::GlassClient;
+use glass_client::net;
+use glass_client::state::SharedState;
 use rust_glass::accessibility::Role;
 use rust_glass::headless::Headless;
 use rust_glass::input::Event;
 use rust_glass::prelude::Vec2;
 use rust_glass::App;
+
+use std::time::Duration;
+use url::Url;
+
+use common::mock::{MockResponse, MockServer};
 
 const WIDTH: u32 = 960;
 const HEIGHT: u32 = 600;
@@ -125,4 +132,69 @@ fn scripted_click_updates_state_and_accessibility() {
         all.iter().any(|l| l == "button presses: 1"),
         "counter did not update after scripted click: {all:?}"
     );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn headless_shows_loading_then_fetched_stats_value() {
+    let fixture = common::load_fixture("plane_stats/stats.json");
+    let expected = fixture["total_aircraft"].as_u64().expect("fixture total");
+    let shared = SharedState::new();
+    let mut app = GlassClient::new(shared.clone(), false, false);
+    let mut h = headless();
+    app.setup(&mut h.ctx);
+    h.ctx.set_accessibility(true);
+    h.step(&mut app, 1.0 / 60.0, &[]);
+
+    let before = labels(&h);
+    assert!(
+        before.iter().any(|l| l == "stats: waiting for data"),
+        "first frame must show loading before any fetch: {before:?}"
+    );
+    assert!(
+        !before.iter().any(|l| l.starts_with("all-time aircraft:")),
+        "first frame must not show fetched data: {before:?}"
+    );
+
+    let server = MockServer::start([("/api/stats", MockResponse::json(&fixture))]).await;
+    let base = Url::parse(server.base_url()).expect("base URL");
+    let client = net::build_client().expect("HTTP client");
+    let handle = tokio::spawn(net::poll_stats_loop(
+        shared.clone(),
+        client,
+        net::stats_url(&base).expect("stats URL"),
+        Duration::from_secs(60),
+        Duration::from_secs(2),
+    ));
+
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
+    let mut got = None;
+    while tokio::time::Instant::now() < deadline {
+        if let Some(stats) = shared.stats().data {
+            got = Some(stats);
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert_eq!(
+        got.as_ref().map(|s| s.total_aircraft),
+        Some(expected),
+        "poller must publish the fixture stats"
+    );
+
+    h.step(&mut app, 1.0 / 60.0, &[]);
+    let after = labels(&h);
+    let expected_label = format!("all-time aircraft: {expected}");
+    assert!(
+        after.iter().any(|l| l == &expected_label),
+        "fetched stats value missing from UI: {after:?}"
+    );
+    assert!(
+        server.requests().iter().any(|r| r == "/api/stats"),
+        "mock server must receive the stats request"
+    );
+
+    let pixels = h.pixels();
+    let path = common::save_png("checkpoint-2-stats", WIDTH, HEIGHT, &pixels);
+    eprintln!("saved headless artifact {}", path.display());
+    handle.abort();
 }

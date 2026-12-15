@@ -4,4 +4,8 @@
 //! entry point.
 
 pub mod app;
+pub mod config;
+pub mod model;
+pub mod net;
+pub mod state;
 pub mod theme;

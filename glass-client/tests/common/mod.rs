@@ -1,5 +1,7 @@
 #![allow(dead_code)]
 
+pub mod mock;
+
 use std::fs::{self, File};
 use std::io::BufWriter;
 use std::path::{Path, PathBuf};
