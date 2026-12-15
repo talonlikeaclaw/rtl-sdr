@@ -5,8 +5,39 @@ use std::time::Duration;
 use common::{
     load_fixture, removed_keys, require_first_item_keys, require_keys, Source, FIXTURE_SPECS,
 };
+use glass_client::model::{
+    Activity, Aircraft, AircraftProfile, AircraftType, CountryRow, Coverage, Emergency,
+    FeedResponse, Polar, Records, Stats, TarAircraftResponse, TarStatsResponse, Today, TypeProfile,
+};
 use reqwest::Client;
+use serde::de::DeserializeOwned;
 use serde_json::Value;
+
+fn parse_live<T: DeserializeOwned>(url: &str, live: &Value) -> Result<(), String> {
+    serde_json::from_value::<T>(live.clone())
+        .map(|_| ())
+        .map_err(|error| format!("{url}: model parse failed: {error}"))
+}
+
+fn parse_live_model(fixture: &str, url: &str, live: &Value) -> Result<(), String> {
+    match fixture {
+        "plane_stats/stats.json" => parse_live::<Stats>(url, live),
+        "plane_stats/live.json" => parse_live::<Vec<Aircraft>>(url, live),
+        "plane_stats/today.json" => parse_live::<Today>(url, live),
+        "plane_stats/emergencies.json" => parse_live::<Vec<Emergency>>(url, live),
+        "plane_stats/feed.json" => parse_live::<FeedResponse>(url, live),
+        "plane_stats/activity.json" => parse_live::<Activity>(url, live),
+        "plane_stats/records.json" => parse_live::<Records>(url, live),
+        "plane_stats/coverage.json" => parse_live::<Coverage>(url, live),
+        "plane_stats/polar.json" => parse_live::<Polar>(url, live),
+        "plane_stats/types.json" => parse_live::<Vec<AircraftType>>(url, live),
+        "plane_stats/countries.json" => parse_live::<Vec<CountryRow>>(url, live),
+        "plane_stats/aircraft.json" => parse_live::<Vec<Aircraft>>(url, live),
+        "tar1090/aircraft.json" => parse_live::<TarAircraftResponse>(url, live),
+        "tar1090/stats.json" => parse_live::<TarStatsResponse>(url, live),
+        other => Err(format!("{url}: no typed model mapping for {other}")),
+    }
+}
 
 #[tokio::test]
 #[ignore = "requires live Pi; set GLASS_LIVE_TEST=1"]
@@ -68,6 +99,8 @@ async fn live_pi_contract_and_schema_drift() {
             }
         }
 
+        parse_live_model(spec.fixture, &url, &live).unwrap_or_else(|error| panic!("{error}"));
+
         let removed = removed_keys(&fixture, &live, &url);
         assert!(
             removed.is_empty(),
@@ -119,6 +152,8 @@ async fn live_pi_contract_and_schema_drift() {
         &["hex", "last_seen", "sightings"],
         "/api/aircraft/:hex aircraft",
     );
+    parse_live::<AircraftProfile>("/api/aircraft/:hex", &aircraft_hex_live)
+        .unwrap_or_else(|error| panic!("{error}"));
     let removed = removed_keys(
         &aircraft_hex_fixture,
         &aircraft_hex_live,
@@ -163,6 +198,8 @@ async fn live_pi_contract_and_schema_drift() {
         &["designator", "manufacturer", "model", "caught"],
         "/api/type/:code type",
     );
+    parse_live::<TypeProfile>("/api/type/:code", &type_live)
+        .unwrap_or_else(|error| panic!("{error}"));
     let removed = removed_keys(&type_fixture, &type_live, "/api/type/:code");
     assert!(
         removed.is_empty(),

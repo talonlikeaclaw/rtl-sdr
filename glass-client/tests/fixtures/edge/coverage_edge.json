@@ -1,0 +1,25 @@
+{
+  "ok": false,
+  "stale": true,
+  "error": "network down",
+  "fetched_at": null,
+  "missed_rows": [
+    {
+      "hex": "abc123",
+      "last_seen_local": null,
+      "registration": null,
+      "typecode": null,
+      "flight": null,
+      "alt_ft": null,
+      "dir_deg": null,
+      "dst_nm": null,
+      "gs_kts": null,
+      "local": false,
+      "mlat_pos": false,
+      "seen": 0.0,
+      "future_field": 1
+    }
+  ],
+  "unique_rows": [],
+  "future_top": true
+}

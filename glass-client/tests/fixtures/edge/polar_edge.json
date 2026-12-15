@@ -1,0 +1,15 @@
+{
+  "center": 180.0,
+  "width": 360.0,
+  "height": 360.0,
+  "radius": 150.0,
+  "max_nm": 0.0,
+  "first_day": null,
+  "recent_days": 0,
+  "points": [],
+  "recent_points": [],
+  "rings": [],
+  "path": null,
+  "recent_path": null,
+  "future_top": 1
+}

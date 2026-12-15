@@ -2,6 +2,7 @@
 
 pub mod mock;
 
+use std::collections::HashSet;
 use std::fs::{self, File};
 use std::io::BufWriter;
 use std::path::{Path, PathBuf};
@@ -305,31 +306,63 @@ pub fn require_first_item_keys(value: &Value, keys: &[&str], context: &str) {
     }
 }
 
-/// Keys present at the object's top level (or first array item's top level)
-/// that disappeared from a live response. Additive schema changes are allowed.
+/// Keys present in a fixture response that disappeared from the live response.
+///
+/// Object responses are compared recursively. For arrays of objects, keys
+/// present in every fixture item are checked against the keys present in every
+/// live item, which avoids false drift when optional fields vary by row.
+/// Additive schema changes are allowed.
 pub fn removed_keys(fixture: &Value, live: &Value, context: &str) -> Vec<String> {
-    fn diff_object(
-        fixture: &serde_json::Map<String, Value>,
-        live: &serde_json::Map<String, Value>,
-        prefix: &str,
-    ) -> Vec<String> {
-        fixture
-            .keys()
-            .filter(|k| !live.contains_key(*k))
-            .map(|k| format!("{prefix}{k}"))
-            .collect()
+    fn common_object_keys(items: &[Value]) -> Option<HashSet<String>> {
+        if items.is_empty() {
+            return None;
+        }
+        let first_keys: HashSet<String> = items.first()?.as_object()?.keys().cloned().collect();
+        for item in &items[1..] {
+            let object = item.as_object()?;
+            let keys: HashSet<String> = object.keys().cloned().collect();
+            if keys != first_keys {
+                // Heterogeneous rows (for example tar1090 aircraft carry
+                // different optional fields) have no stable item schema.
+                return None;
+            }
+        }
+        Some(first_keys)
     }
 
-    match (fixture, live) {
-        (Value::Object(f), Value::Object(l)) => diff_object(f, l, &format!("{context}.")),
-        (Value::Array(f), Value::Array(l)) => match (f.first(), l.first()) {
-            (Some(Value::Object(f0)), Some(Value::Object(l0))) => {
-                diff_object(f0, l0, &format!("{context}[0]."))
+    fn diff_value(fixture: &Value, live: &Value, path: &str, out: &mut Vec<String>) {
+        match (fixture, live) {
+            (Value::Object(fixture_obj), Value::Object(live_obj)) => {
+                for (key, fixture_value) in fixture_obj {
+                    let child_path = format!("{path}.{key}");
+                    match live_obj.get(key) {
+                        None => out.push(child_path),
+                        Some(live_value) => diff_value(fixture_value, live_value, &child_path, out),
+                    }
+                }
             }
-            _ => Vec::new(),
-        },
-        _ => Vec::new(),
+            (Value::Array(fixture_items), Value::Array(live_items)) => {
+                let (Some(fixture_keys), Some(live_keys)) = (
+                    common_object_keys(fixture_items),
+                    common_object_keys(live_items),
+                ) else {
+                    return;
+                };
+                for key in fixture_keys {
+                    if !live_keys.contains(&key) {
+                        out.push(format!("{path}[].{key}"));
+                    }
+                }
+            }
+            _ => {}
+        }
     }
+
+    let mut removed = Vec::new();
+    diff_value(fixture, live, context, &mut removed);
+    removed.sort();
+    removed.dedup();
+    removed
 }
 
 pub fn save_png(name: &str, width: u32, height: u32, rgba: &[u8]) -> PathBuf {

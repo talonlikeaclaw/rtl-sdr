@@ -1,0 +1,20 @@
+{
+  "summary": {
+    "day": null,
+    "messages": 0,
+    "network": {
+      "error": null,
+      "cover_pct": 0.0
+    },
+    "future_field": 1
+  },
+  "hours": [],
+  "records": [],
+  "new": [
+    {
+      "hex": "abc123",
+      "unknown_field": true
+    }
+  ],
+  "future_top": "ignored"
+}

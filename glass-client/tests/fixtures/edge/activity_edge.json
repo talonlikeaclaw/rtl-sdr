@@ -1,0 +1,14 @@
+{
+  "heatmap": {
+    "max": 0,
+    "peak_weekday": null,
+    "peak_hour": null,
+    "rows": []
+  },
+  "growth": [],
+  "coverage": [],
+  "messages": [],
+  "range": [],
+  "unique": [],
+  "future_top": 1
+}

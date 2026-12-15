@@ -1,0 +1,26 @@
+{
+  "fleet": 0,
+  "visits_total": 0,
+  "headline": [
+    {
+      "fresh": false,
+      "holder": null,
+      "label": "Empty record",
+      "note": null,
+      "since": null,
+      "type_url": null,
+      "typecode": null,
+      "unit": null,
+      "url": null,
+      "value": "0",
+      "future_field": 1
+    }
+  ],
+  "longest_visits": [],
+  "oldest": [],
+  "one_hit_count": 0,
+  "one_hits": [],
+  "rarest_types": [],
+  "top_callsigns": [],
+  "future_top": true
+}

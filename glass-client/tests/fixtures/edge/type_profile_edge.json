@@ -1,0 +1,17 @@
+{
+  "type": {
+    "designator": "ZZZZ",
+    "wiki_extract": null,
+    "total_produced": null,
+    "future_field": 1
+  },
+  "airframes": [],
+  "operators": [
+    {
+      "name": "Nobody",
+      "count": 0,
+      "future_field": 2
+    }
+  ],
+  "future_top": true
+}

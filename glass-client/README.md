@@ -9,25 +9,27 @@ client.
 
 ## Status
 
-**Checkpoint 2 of 9 is complete.** The client now reads `/api/stats` from the Pi
-and shows the total aircraft count in the window. Navigation and the other
-dashboard screens are not implemented yet.
+**Checkpoint 3 of 9 is complete.** All plane-stats and tar1090 endpoints now
+have tolerant serde models and fixture/edge test coverage. The running app
+still only fetches `/api/stats`; navigation and the other screens are not
+implemented yet.
 
 | Part | Status |
 |---|---|
 | Desktop skeleton window (gradient, glass panel, button) | Working |
 | Design colour tokens and dark theme setup | Working |
 | Config, `--pi`, URL/poll/theme environment variables | Working |
-| `/api/stats` tolerant model | Working |
+| Tolerant serde models for all plane-stats and tar1090 endpoints | Working |
+| Custom tar1090 altitude handling (`"ground"`, null, feet) | Working |
 | `/api/stats` fetch task, timeout, gzip, shared snapshot, UI waker | Working |
 | First frame loading state + fetched `all-time aircraft` value | Working |
 | `/api/stats` error state keeps last good data | Working |
 | Fixture capture script and checked-in fixtures | Working |
-| Offline fixture contract tests + unit tests | Working |
+| Edge fixtures for every model | Working |
+| Offline fixture contract tests + model tests + unit tests | Working |
 | Mock HTTP server and fetch/poll tests | Working |
-| Ignored live Pi contract test | Working |
+| Live Pi contract test (typed models + removed-key drift) | Working |
 | Headless GPU E2E smoke tests + PNG artifacts | Working |
-| Full models for other endpoints | Planned — Checkpoint 3 |
 | Shared scheduler, per-endpoint backoff, demand polling | Planned — Checkpoint 4 |
 | Navigation and real dashboard screens | Planned — Checkpoints 5–8 |
 | Resilience polish, docs polish, CI workflow | Planned — Checkpoint 9 |
@@ -144,10 +146,14 @@ cargo test --locked
 
 The default test run includes:
 
-- **Unit tests in `src/`** — config parsing and precedence, tolerant stats
-  parsing, snapshot publish/success/error retention, and waker safety.
+- **Unit tests in `src/`** — config parsing and precedence, snapshot
+  publish/success/error retention, waker safety, tar1090 altitude parsing, and
+  tar1090 aircraft helpers.
 - **`tests/fixtures.rs`** — validates every fixture, nested endpoint shapes,
   synthetic edge fixtures, and fixture size limits.
+- **`tests/models.rs`** — deserializes every fixture into its typed model,
+  checks every edge fixture, and verifies malformed payloads return errors
+  without panics.
 - **`tests/net.rs`** — starts the mock HTTP server. It checks fixture fetch,
   request path logging, HTTP 503, malformed JSON, timeouts, and poller
   publication into shared state.
@@ -170,10 +176,13 @@ The live Pi contract test is ignored by default. Run it explicitly:
 GLASS_LIVE_TEST=1 cargo test --locked --test live_pi -- --ignored --nocapture
 ```
 
-It sends GET requests to the fixed endpoints, checks required keys, and fails
-if a key that exists in the checked-in fixture disappeared from the live
-response. It allows additive changes. It also fetches one live aircraft profile
-and one live type profile.
+It sends GET requests to the fixed endpoints, checks required keys, parses each
+live response into its typed model, and fails if a key that exists in the
+checked-in fixture disappeared from the live response. Object responses are
+compared recursively; arrays of objects are compared only when their rows have
+a uniform key set, so optional per-aircraft tar1090 fields do not cause false
+drift. Additive changes are allowed. It also fetches one live aircraft profile
+and one live type profile and parses both into their typed models.
 
 The E2E tests need a GPU/Vulkan adapter, but no window. `rust-glass` uses
 `Quality::Full` in headless mode. The tests do not compare PNGs byte-for-byte,
@@ -218,6 +227,9 @@ at capture time:
 - `alt_baro: "ground"`, missing position, and unknown fields in tar1090 data.
 - Partial stats object with unknown fields.
 - Aircraft rows with null fields and unknown fields.
+- Minimal/null/unknown-field forms for today, feed, activity, records,
+  coverage, polar, types, countries, aircraft profile, type profile, and
+  tar1090 stats.
 
 Refresh fixtures when the Pi schema changes, after a server update, or when a
 test starts failing on missing keys. Then run the fixture tests and the live
@@ -237,7 +249,7 @@ glass-client/
 │   ├── lib.rs              # library root (exposes modules to integration tests)
 │   ├── main.rs             # config, tracing, tokio runtime, poller, run()
 │   ├── config.rs           # URLs, PollConfig, --pi/env parsing and validation
-│   ├── model.rs            # tolerant serde models (Stats so far)
+│   ├── model.rs            # tolerant serde models for all endpoints
 │   ├── state.rs            # SharedState, Snapshot, publish/error, waker
 │   ├── net.rs              # HTTP client, fetch_stats, poll_stats_loop
 │   ├── app.rs              # GlassClient App
@@ -247,6 +259,7 @@ glass-client/
     │   ├── mod.rs          # fixtures, key checks, removed-key drift, PNG writer
     │   └── mock.rs         # tiny async mock HTTP server
     ├── fixtures.rs         # offline fixture contract tests
+    ├── models.rs           # fixture/edge/malformed model deserialization tests
     ├── net.rs              # fetch, error, timeout, and poller tests
     ├── live_pi.rs          # ignored live Pi contract test
     ├── e2e.rs              # headless GPU E2E tests
@@ -264,8 +277,9 @@ See `PLAN.md` for the full architecture. The main additions are:
 - `src/poll.rs` — shared poll scheduler and per-endpoint backoff.
 - `src/fmt.rs` — thousands, age, duration, and altitude formatting.
 - `src/views/` — one file per screen.
-- More models and fetchers for live, fleet, activity, records, coverage,
-  countries, types, aircraft profile, feed, and tar1090.
+- Fetchers for live, fleet, activity, records, coverage, countries, types,
+  aircraft profile, feed, and tar1090. Models for all of these are already
+  present.
 
 ## How it works
 
@@ -346,8 +360,8 @@ flowchart LR
 |---|---|---|
 | 1 | De-risk, harness, fixture harvest | Complete |
 | 2 | Walking skeleton and first fetch | Complete |
-| 3 | Full models and contract coverage | Next |
-| 4 | State machine, scheduler, demand polling | Planned |
+| 3 | Full models and contract coverage | Complete |
+| 4 | State machine, scheduler, demand polling | Next |
 | 5 | Shell, theme, navigation, status | Planned |
 | 6 | Overview and Live | Planned |
 | 7 | Fleet and aircraft profile | Planned |
@@ -392,6 +406,7 @@ The fixture, config, model, state, and net tests do not need a GPU:
 
 ```bash
 cargo test --locked --test fixtures
+cargo test --locked --test models
 cargo test --locked --test net
 ```
 

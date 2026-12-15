@@ -1,0 +1,28 @@
+{
+  "aircraft": {
+    "hex": "abc123",
+    "last_lat": null,
+    "last_lon": null,
+    "typecode": null,
+    "future_field": 1
+  },
+  "callsigns": [],
+  "enrichment": {
+    "network": false,
+    "operator": null,
+    "notes": null,
+    "future_field": 2
+  },
+  "route": {},
+  "schedule": {
+    "hours": []
+  },
+  "visits": [
+    {
+      "start_ts": 1797370000.0,
+      "end_ts": null,
+      "polls": 1
+    }
+  ],
+  "future_top": true
+}

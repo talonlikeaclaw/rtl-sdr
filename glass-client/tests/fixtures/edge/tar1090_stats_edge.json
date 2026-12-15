@@ -1,0 +1,16 @@
+{
+  "now": 1.0,
+  "aircraft_with_pos": 0,
+  "aircraft_without_pos": 0,
+  "last1min": {
+    "remote": {
+      "accepted": []
+    },
+    "cpu": {},
+    "cpr": {},
+    "tracks": {},
+    "position_count_by_type": {},
+    "future_field": 1
+  },
+  "future_top": true
+}

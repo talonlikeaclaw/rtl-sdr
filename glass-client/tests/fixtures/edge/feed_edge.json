@@ -1,0 +1,21 @@
+{
+  "feed": {
+    "ok": false,
+    "error": "pipe missing",
+    "path": null,
+    "age_secs": 42.5,
+    "future_field": 1
+  },
+  "network": {
+    "ok": false,
+    "error": "timeout",
+    "last_poll_at": null,
+    "snapshot_at": null,
+    "snapshot_status": null,
+    "snapshot_ok": false,
+    "totals": {
+      "future_field": 2
+    }
+  },
+  "future_top": true
+}
