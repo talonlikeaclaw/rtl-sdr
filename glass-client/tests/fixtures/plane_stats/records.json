@@ -1,0 +1,450 @@
+{
+  "fleet": 2530,
+  "headline": [
+    {
+      "fresh": false,
+      "holder": "C-FJQD",
+      "label": "Farthest catch",
+      "note": "3.4× the median catch of 14.5 nm",
+      "since": "23 Nov",
+      "type_url": "/type/A321",
+      "typecode": "A321",
+      "unit": "nm",
+      "url": "/aircraft/c01968",
+      "value": "48.8"
+    },
+    {
+      "fresh": false,
+      "holder": "N201AC",
+      "label": "Highest altitude",
+      "note": "",
+      "since": "17 Nov",
+      "type_url": "/type/B47G",
+      "typecode": "B47G",
+      "unit": "ft",
+      "url": "/aircraft/a195bd",
+      "value": "47,000"
+    },
+    {
+      "fresh": true,
+      "holder": "N855GT",
+      "label": "Fastest groundspeed",
+      "note": "",
+      "since": "15 Dec",
+      "type_url": "/type/B748",
+      "typecode": "B748",
+      "unit": "kt",
+      "url": "/aircraft/abba93",
+      "value": "649.8"
+    },
+    {
+      "fresh": false,
+      "holder": "C-FKOJ",
+      "label": "Steepest climb",
+      "note": "",
+      "since": null,
+      "type_url": "/type/A320",
+      "typecode": "A320",
+      "unit": "ft/min",
+      "url": "/aircraft/c01bde",
+      "value": "7,232"
+    },
+    {
+      "fresh": false,
+      "holder": "C-GZQC",
+      "label": "Steepest descent",
+      "note": "",
+      "since": null,
+      "type_url": "/type/E295",
+      "typecode": "E295",
+      "unit": "ft/min",
+      "url": "/aircraft/c0884f",
+      "value": "4,928"
+    },
+    {
+      "fresh": false,
+      "holder": "C-FDCY",
+      "label": "Longest overhead",
+      "note": "29.3× the median visit of 4m",
+      "since": "17 Nov",
+      "type_url": "/type/PA31",
+      "typecode": "PA31",
+      "unit": "",
+      "url": "/aircraft/c00839",
+      "value": "1h 57m"
+    },
+    {
+      "fresh": false,
+      "holder": "C-GOJZ",
+      "label": "Most heard",
+      "note": "76 visits",
+      "since": null,
+      "type_url": "/type/CRJ7",
+      "typecode": "CRJ7",
+      "unit": "polls",
+      "url": "/aircraft/c06aa4",
+      "value": "2,292"
+    },
+    {
+      "fresh": false,
+      "holder": "C-FONY",
+      "label": "Oldest airframe",
+      "note": "68 years old",
+      "since": null,
+      "type_url": "/type/BE10",
+      "typecode": "BE10",
+      "unit": "",
+      "url": "/aircraft/c02663",
+      "value": "1958"
+    },
+    {
+      "fresh": false,
+      "holder": "GLID",
+      "label": "Rarest type",
+      "note": "GLID",
+      "since": "20 Nov",
+      "type_url": null,
+      "typecode": null,
+      "unit": "",
+      "url": "/type/GLID",
+      "value": "1 in 15,632"
+    }
+  ],
+  "longest_visits": [
+    {
+      "duration_secs": 7025.0,
+      "end_ts": 1794902508.0,
+      "hex": "c00839",
+      "polls": 238,
+      "registration": "C-FDCY",
+      "start_ts": 1794895483.0,
+      "typecode": "PA31"
+    },
+    {
+      "duration_secs": 2261.0,
+      "end_ts": 1795345309.0,
+      "hex": "c05220",
+      "polls": 88,
+      "registration": "C-GFCP",
+      "start_ts": 1795343048.0,
+      "typecode": "GLF4"
+    },
+    {
+      "duration_secs": 2111.0,
+      "end_ts": 1795483364.0,
+      "hex": "c06c25",
+      "polls": 112,
+      "registration": "C-GOYU",
+      "start_ts": 1795481253.0,
+      "typecode": "P28A"
+    },
+    {
+      "duration_secs": 2022.0,
+      "end_ts": 1794841821.0,
+      "hex": "c0816d",
+      "polls": 106,
+      "registration": "C-GXAI",
+      "start_ts": 1794839799.0,
+      "typecode": "DH8C"
+    },
+    {
+      "duration_secs": 1961.0,
+      "end_ts": 1797316354.0,
+      "hex": "c066fb",
+      "polls": 82,
+      "registration": "C-GMZY",
+      "start_ts": 1797314393.0,
+      "typecode": "BCS3"
+    }
+  ],
+  "oldest": [
+    {
+      "age": 68,
+      "hex": "c02663",
+      "registration": "C-FONY",
+      "typecode": "BE10",
+      "year": 1958
+    },
+    {
+      "age": 68,
+      "hex": "c04f19",
+      "registration": "C-GDYU",
+      "typecode": "PA22",
+      "year": 1958
+    },
+    {
+      "age": 66,
+      "hex": "c032d5",
+      "registration": "C-FTGM",
+      "typecode": "PA24",
+      "year": 1960
+    },
+    {
+      "age": 64,
+      "hex": "c0661c",
+      "registration": "C-GMRJ",
+      "typecode": "M20P",
+      "year": 1962
+    },
+    {
+      "age": 62,
+      "hex": "c029a1",
+      "registration": "C-FPTW",
+      "typecode": "C182",
+      "year": 1964
+    },
+    {
+      "age": 61,
+      "hex": "c01ac8",
+      "registration": "C-FKDR",
+      "typecode": "P28A",
+      "year": 1965
+    },
+    {
+      "age": 61,
+      "hex": "c030a9",
+      "registration": "C-SLC",
+      "typecode": null,
+      "year": 1965
+    },
+    {
+      "age": 61,
+      "hex": "c05cca",
+      "registration": "C-GJDP",
+      "typecode": "M20P",
+      "year": 1965
+    },
+    {
+      "age": 60,
+      "hex": "c03eb8",
+      "registration": "C-XTN",
+      "typecode": "C150",
+      "year": 1966
+    },
+    {
+      "age": 59,
+      "hex": "c054a3",
+      "registration": "C-GGBI",
+      "typecode": "PA31",
+      "year": 1967
+    }
+  ],
+  "one_hit_count": 1088,
+  "one_hits": [
+    {
+      "callsign": "N541XP",
+      "first_seen": 1797369524.0,
+      "hex": "a6ddbe",
+      "last_seen": 1797370225.0,
+      "registration": "N541XP",
+      "sightings": 34,
+      "typecode": "H25B"
+    },
+    {
+      "callsign": "ASP862",
+      "first_seen": 1797366932.0,
+      "hex": "c03221",
+      "last_seen": 1797367462.0,
+      "registration": "C-FSZO",
+      "sightings": 29,
+      "typecode": "GL5T"
+    },
+    {
+      "callsign": null,
+      "first_seen": 1797367152.0,
+      "hex": "3c4586",
+      "last_seen": 1797367202.0,
+      "registration": "D-AALF",
+      "sightings": 6,
+      "typecode": "B77L"
+    },
+    {
+      "callsign": "AFR328X",
+      "first_seen": 1797366911.0,
+      "hex": "3949ee",
+      "last_seen": 1797367082.0,
+      "registration": "F-GSPO",
+      "sightings": 18,
+      "typecode": "B772"
+    },
+    {
+      "callsign": null,
+      "first_seen": 1797365679.0,
+      "hex": "c02023",
+      "last_seen": 1797365779.0,
+      "registration": "C-FMEK",
+      "sightings": 11,
+      "typecode": "B752"
+    },
+    {
+      "callsign": "CGLCU",
+      "first_seen": 1797363038.0,
+      "hex": "c061fd",
+      "last_seen": 1797363448.0,
+      "registration": "C-GLCU",
+      "sightings": 31,
+      "typecode": "C25C"
+    },
+    {
+      "callsign": "WJA558",
+      "first_seen": 1797362777.0,
+      "hex": "c07fb0",
+      "last_seen": 1797363268.0,
+      "registration": "C-GWJF",
+      "sightings": 45,
+      "typecode": "B737"
+    },
+    {
+      "callsign": "AAY9662",
+      "first_seen": 1797358885.0,
+      "hex": "a287ab",
+      "last_seen": 1797359035.0,
+      "registration": "N262NV",
+      "sightings": 16,
+      "typecode": "A320"
+    },
+    {
+      "callsign": "GTI8718",
+      "first_seen": 1797355209.0,
+      "hex": "abba93",
+      "last_seen": 1797355299.0,
+      "registration": "N855GT",
+      "sightings": 10,
+      "typecode": "B748"
+    },
+    {
+      "callsign": "RPA4772",
+      "first_seen": 1797353508.0,
+      "hex": "a4d04c",
+      "last_seen": 1797354299.0,
+      "registration": "N409YX",
+      "sightings": 41,
+      "typecode": "E75L"
+    }
+  ],
+  "rarest_types": [
+    {
+      "caught": 1,
+      "designator": "GLID",
+      "first_seen": 1795201678.0,
+      "name": "GLID",
+      "registered": 15632
+    },
+    {
+      "caught": 1,
+      "designator": "ULAC",
+      "first_seen": 1794846364.0,
+      "name": "ULAC",
+      "registered": 10405
+    },
+    {
+      "caught": 1,
+      "designator": "BE35",
+      "first_seen": 1794764995.001,
+      "name": "Beech 35 Bonanza",
+      "registered": 6029
+    },
+    {
+      "caught": 2,
+      "designator": "BALL",
+      "first_seen": 1796169607.0,
+      "name": "BALL",
+      "registered": 11239
+    },
+    {
+      "caught": 1,
+      "designator": "PA18",
+      "first_seen": 1794796567.0,
+      "name": "Piper U-7 Super Cub",
+      "registered": 5124
+    },
+    {
+      "caught": 1,
+      "designator": "P28R",
+      "first_seen": 1794686283.0,
+      "name": "Piper PA-28R-201 Arrow",
+      "registered": 3539
+    },
+    {
+      "caught": 1,
+      "designator": "PA22",
+      "first_seen": 1795192111.0,
+      "name": "Piper PA-20 Pacer",
+      "registered": 3273
+    },
+    {
+      "caught": 1,
+      "designator": "C152",
+      "first_seen": 1797171401.0,
+      "name": "Cessna 152",
+      "registered": 2976
+    },
+    {
+      "caught": 4,
+      "designator": "C182",
+      "first_seen": 1795042485.0,
+      "name": "Peterson 230",
+      "registered": 11655
+    },
+    {
+      "caught": 1,
+      "designator": "PA24",
+      "first_seen": 1796175163.0,
+      "name": "Piper PA-24 Comanche",
+      "registered": 2616
+    }
+  ],
+  "top_callsigns": [
+    {
+      "airframes": 26,
+      "callsign": "JIA5350",
+      "sightings": 1227
+    },
+    {
+      "airframes": 20,
+      "callsign": "DAL2597",
+      "sightings": 1171
+    },
+    {
+      "airframes": 18,
+      "callsign": "DAL2416",
+      "sightings": 1139
+    },
+    {
+      "airframes": 14,
+      "callsign": "POE2487",
+      "sightings": 1112
+    },
+    {
+      "airframes": 22,
+      "callsign": "ACA424",
+      "sightings": 1101
+    },
+    {
+      "airframes": 18,
+      "callsign": "DAL2665",
+      "sightings": 1056
+    },
+    {
+      "airframes": 9,
+      "callsign": "ACA410",
+      "sightings": 1055
+    },
+    {
+      "airframes": 10,
+      "callsign": "JZA7974",
+      "sightings": 1035
+    },
+    {
+      "airframes": 21,
+      "callsign": "EDV5489",
+      "sightings": 1026
+    },
+    {
+      "airframes": 21,
+      "callsign": "RPA3575",
+      "sightings": 1022
+    }
+  ],
+  "visits_total": 14214
+}

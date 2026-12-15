@@ -1,0 +1,14 @@
+[
+  {
+    "ts": 1797370000.0,
+    "hex": "abc123",
+    "squawk": "7700",
+    "emergency": "general"
+  },
+  {
+    "ts": 1797366400.0,
+    "hex": "def456",
+    "squawk": null,
+    "emergency": "none"
+  }
+]

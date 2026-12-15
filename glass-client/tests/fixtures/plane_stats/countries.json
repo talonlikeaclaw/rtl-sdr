@@ -1,0 +1,398 @@
+[
+  {
+    "best_range_nm": 48.778,
+    "code": "CA",
+    "count": 1118,
+    "last_seen": 1797371406.0,
+    "name": "Canada",
+    "share": 0.442246835443038,
+    "types": 180
+  },
+  {
+    "best_range_nm": 30.939,
+    "code": "US",
+    "count": 835,
+    "last_seen": 1797371406.0,
+    "name": "United States",
+    "share": 0.3303006329113924,
+    "types": 99
+  },
+  {
+    "best_range_nm": 20.517,
+    "code": "DE",
+    "count": 66,
+    "last_seen": 1797367202.0,
+    "name": "Germany",
+    "share": 0.02610759493670886,
+    "types": 14
+  },
+  {
+    "best_range_nm": 35.003,
+    "code": "GB",
+    "count": 61,
+    "last_seen": 1797313593.0,
+    "name": "United Kingdom",
+    "share": 0.024129746835443038,
+    "types": 13
+  },
+  {
+    "best_range_nm": 33.476,
+    "code": "FR",
+    "count": 59,
+    "last_seen": 1797367883.0,
+    "name": "France",
+    "share": 0.02333860759493671,
+    "types": 7
+  },
+  {
+    "best_range_nm": 26.546,
+    "code": "TR",
+    "count": 35,
+    "last_seen": 1797311922.0,
+    "name": "Türkiye",
+    "share": 0.013844936708860759,
+    "types": 4
+  },
+  {
+    "best_range_nm": 27.61,
+    "code": "CN",
+    "count": 31,
+    "last_seen": 1797321517.0,
+    "name": "China",
+    "share": 0.0122626582278481,
+    "types": 6
+  },
+  {
+    "best_range_nm": 30.703,
+    "code": "QA",
+    "count": 25,
+    "last_seen": 1797369574.0,
+    "name": "Qatar",
+    "share": 0.009889240506329115,
+    "types": 5
+  },
+  {
+    "best_range_nm": 20.425,
+    "code": "AE",
+    "count": 25,
+    "last_seen": 1797350525.0,
+    "name": "United Arab Emirates",
+    "share": 0.009889240506329115,
+    "types": 6
+  },
+  {
+    "best_range_nm": 19.672,
+    "code": "MX",
+    "count": 24,
+    "last_seen": 1797336614.0,
+    "name": "Mexico",
+    "share": 0.00949367088607595,
+    "types": 5
+  },
+  {
+    "best_range_nm": 16.064,
+    "code": "PA",
+    "count": 23,
+    "last_seen": 1797310291.0,
+    "name": "Panama",
+    "share": 0.009098101265822785,
+    "types": 2
+  },
+  {
+    "best_range_nm": 42.843,
+    "code": "PT",
+    "count": 23,
+    "last_seen": 1797295791.0,
+    "name": "Portugal",
+    "share": 0.009098101265822785,
+    "types": 6
+  },
+  {
+    "best_range_nm": 20.44,
+    "code": "NL",
+    "count": 21,
+    "last_seen": 1797314143.0,
+    "name": "Netherlands",
+    "share": 0.008306962025316455,
+    "types": 8
+  },
+  {
+    "best_range_nm": 22.652,
+    "code": "MT",
+    "count": 17,
+    "last_seen": 1797346862.0,
+    "name": "Malta",
+    "share": 0.006724683544303798,
+    "types": 9
+  },
+  {
+    "best_range_nm": 18.172,
+    "code": "CH",
+    "count": 17,
+    "last_seen": 1797366871.0,
+    "name": "Switzerland",
+    "share": 0.006724683544303798,
+    "types": 4
+  },
+  {
+    "best_range_nm": 29.854,
+    "code": "IE",
+    "count": 16,
+    "last_seen": 1797305368.0,
+    "name": "Ireland",
+    "share": 0.006329113924050633,
+    "types": 4
+  },
+  {
+    "best_range_nm": 33.672,
+    "code": "LU",
+    "count": 15,
+    "last_seen": 1797356340.0,
+    "name": "Luxembourg",
+    "share": 0.005933544303797469,
+    "types": 5
+  },
+  {
+    "best_range_nm": 31.679,
+    "code": "JP",
+    "count": 13,
+    "last_seen": 1797098547.0,
+    "name": "Japan",
+    "share": 0.005142405063291139,
+    "types": 3
+  },
+  {
+    "best_range_nm": 20.103,
+    "code": "IS",
+    "count": 11,
+    "last_seen": 1797026760.0,
+    "name": "Iceland",
+    "share": 0.00435126582278481,
+    "types": 3
+  },
+  {
+    "best_range_nm": 11.563,
+    "code": "MA",
+    "count": 11,
+    "last_seen": 1797290916.0,
+    "name": "Morocco",
+    "share": 0.00435126582278481,
+    "types": 2
+  },
+  {
+    "best_range_nm": 30.093,
+    "code": "KR",
+    "count": 9,
+    "last_seen": 1796837564.0,
+    "name": "Republic of Korea",
+    "share": 0.003560126582278481,
+    "types": 3
+  },
+  {
+    "best_range_nm": 23.928,
+    "code": "AT",
+    "count": 8,
+    "last_seen": 1797295631.0,
+    "name": "Austria",
+    "share": 0.0031645569620253164,
+    "types": 8
+  },
+  {
+    "best_range_nm": 10.229,
+    "code": "DO",
+    "count": 7,
+    "last_seen": 1797224934.0,
+    "name": "Dominican Republic",
+    "share": 0.002768987341772152,
+    "types": 1
+  },
+  {
+    "best_range_nm": 35.358,
+    "code": "ES",
+    "count": 7,
+    "last_seen": 1797017571.0,
+    "name": "Spain",
+    "share": 0.002768987341772152,
+    "types": 4
+  },
+  {
+    "best_range_nm": 11.716,
+    "code": "CO",
+    "count": 6,
+    "last_seen": 1797210842.0,
+    "name": "Colombia",
+    "share": 0.0023734177215189874,
+    "types": 1
+  },
+  {
+    "best_range_nm": 11.518,
+    "code": "DZ",
+    "count": 5,
+    "last_seen": 1797368583.0,
+    "name": "Algeria",
+    "share": 0.001977848101265823,
+    "types": 1
+  },
+  {
+    "best_range_nm": 13.548,
+    "code": "ET",
+    "count": 5,
+    "last_seen": 1797092803.0,
+    "name": "Ethiopia",
+    "share": 0.001977848101265823,
+    "types": 3
+  },
+  {
+    "best_range_nm": 18.926,
+    "code": "JO",
+    "count": 5,
+    "last_seen": 1797305488.0,
+    "name": "Jordan",
+    "share": 0.001977848101265823,
+    "types": 2
+  },
+  {
+    "best_range_nm": 22.931,
+    "code": "IN",
+    "count": 4,
+    "last_seen": 1796438050.0,
+    "name": "India",
+    "share": 0.0015822784810126582,
+    "types": 2
+  },
+  {
+    "best_range_nm": 16.291,
+    "code": "SE",
+    "count": 4,
+    "last_seen": 1797051880.0,
+    "name": "Sweden",
+    "share": 0.0015822784810126582,
+    "types": 2
+  },
+  {
+    "best_range_nm": 19.089,
+    "code": "FI",
+    "count": 3,
+    "last_seen": 1797044455.0,
+    "name": "Finland",
+    "share": 0.0011867088607594937,
+    "types": 2
+  },
+  {
+    "best_range_nm": 25.499,
+    "code": "NO",
+    "count": 3,
+    "last_seen": 1797019473.0,
+    "name": "Norway",
+    "share": 0.0011867088607594937,
+    "types": 1
+  },
+  {
+    "best_range_nm": 15.17,
+    "code": "PL",
+    "count": 3,
+    "last_seen": 1796795500.0,
+    "name": "Poland",
+    "share": 0.0011867088607594937,
+    "types": 2
+  },
+  {
+    "best_range_nm": 20.405,
+    "code": "SM",
+    "count": 2,
+    "last_seen": 1796347187.0,
+    "name": "San Marino",
+    "share": 0.0007911392405063291,
+    "types": 0
+  },
+  {
+    "best_range_nm": 10.599,
+    "code": "UA",
+    "count": 2,
+    "last_seen": 1797185282.0,
+    "name": "Ukraine",
+    "share": 0.0007911392405063291,
+    "types": 2
+  },
+  {
+    "best_range_nm": null,
+    "code": "BD",
+    "count": 1,
+    "last_seen": 1796166185.0,
+    "name": "Bangladesh",
+    "share": 0.00039556962025316455,
+    "types": 1
+  },
+  {
+    "best_range_nm": 19.66,
+    "code": "BE",
+    "count": 1,
+    "last_seen": 1794734446.0,
+    "name": "Belgium",
+    "share": 0.00039556962025316455,
+    "types": 1
+  },
+  {
+    "best_range_nm": 22.589,
+    "code": "HR",
+    "count": 1,
+    "last_seen": 1796130641.0,
+    "name": "Croatia",
+    "share": 0.00039556962025316455,
+    "types": 0
+  },
+  {
+    "best_range_nm": null,
+    "code": "DK",
+    "count": 1,
+    "last_seen": 1796347427.0,
+    "name": "Denmark",
+    "share": 0.00039556962025316455,
+    "types": 1
+  },
+  {
+    "best_range_nm": 8.065,
+    "code": "EG",
+    "count": 1,
+    "last_seen": 1794765935.0,
+    "name": "Egypt",
+    "share": 0.00039556962025316455,
+    "types": 1
+  },
+  {
+    "best_range_nm": 20.449,
+    "code": "IT",
+    "count": 1,
+    "last_seen": 1794852378.0,
+    "name": "Italy",
+    "share": 0.00039556962025316455,
+    "types": 0
+  },
+  {
+    "best_range_nm": 17.108,
+    "code": "PH",
+    "count": 1,
+    "last_seen": 1797321377.0,
+    "name": "Philippines",
+    "share": 0.00039556962025316455,
+    "types": 1
+  },
+  {
+    "best_range_nm": 7.424,
+    "code": "SG",
+    "count": 1,
+    "last_seen": 1796373201.0,
+    "name": "Singapore",
+    "share": 0.00039556962025316455,
+    "types": 1
+  },
+  {
+    "best_range_nm": 11.855,
+    "code": "TN",
+    "count": 1,
+    "last_seen": 1797279616.0,
+    "name": "Tunisia",
+    "share": 0.00039556962025316455,
+    "types": 1
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "hex": "abc123",
+    "sightings": 1,
+    "first_seen": 1797000000.0,
+    "last_seen": 1797000100.0,
+    "unknown_field": {
+      "nested": true
+    }
+  },
+  {
+    "hex": "def456",
+    "last_alt_ft": null,
+    "last_lat": null,
+    "last_lon": null,
+    "typecode": null,
+    "registration": null,
+    "last_emergency": "none",
+    "sightings": 4,
+    "first_seen": 1797000000.0,
+    "last_seen": 1797370000.0
+  }
+]

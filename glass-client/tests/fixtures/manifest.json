@@ -1,0 +1,8 @@
+{
+  "captured_at": "2026-12-15T21:50:11Z",
+  "plane_stats_url": "http://raspberrypi:8081",
+  "tar1090_url": "http://raspberrypi:8080",
+  "sample_aircraft_hex": "a390ed",
+  "sample_type_designator": "CRJ9",
+  "trimming": "plane_stats/aircraft.json and plane_stats/types.json are trimmed representative samples; edge/ fixtures are synthetic"
+}

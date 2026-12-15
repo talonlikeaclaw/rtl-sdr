@@ -1,0 +1,196 @@
+{
+  "aircraft": {
+    "country": "US",
+    "first_seen": 1794803715.0,
+    "hex": "a390ed",
+    "last_alt_ft": 6850,
+    "last_baro_rate": null,
+    "last_category": "A3",
+    "last_emergency": "none",
+    "last_flight": "DAL2665",
+    "last_gs_kts": null,
+    "last_lat": 45.658539,
+    "last_lon": -73.919901,
+    "last_msg_age": 3.7,
+    "last_nav_alt_ft": 6016,
+    "last_nav_heading": 149.77,
+    "last_range_nm": 19.131,
+    "last_seen": 1797371406.0,
+    "last_squawk": "2061",
+    "last_track": 223.07,
+    "max_alt_ft": 6975,
+    "max_baro_rate": 0,
+    "max_gs_kts": 261.9,
+    "max_range_nm": 19.131,
+    "max_rssi_dbfs": -14.8,
+    "min_baro_rate": -1856,
+    "registration": "N329NB",
+    "sightings": 53,
+    "typecode": "A319"
+  },
+  "callsigns": [
+    {
+      "callsign": "DAL2665",
+      "first_seen": 1797371406.0,
+      "last_seen": 1797371406.0,
+      "sightings": 1
+    },
+    {
+      "callsign": "DAL2416",
+      "first_seen": 1794803725.0,
+      "last_seen": 1794804385.0,
+      "sightings": 40
+    }
+  ],
+  "enrichment": {
+    "built": "2001-01-01",
+    "categorydescription": null,
+    "description": "AIRBUS A-319",
+    "engines": "CFM INTL. CFM56 SERIES",
+    "firstflightdate": null,
+    "icaoaircrafttype": "L2J",
+    "manufacturer": "Airbus Industrie",
+    "model": "A319-114",
+    "network": true,
+    "notes": null,
+    "operator": null,
+    "operatorcallsign": "DELTA",
+    "owner": "Delta Air Lines Inc",
+    "registered": null,
+    "registration": "N329NB",
+    "reguntil": "2029-06-30",
+    "serialnumber": "1543",
+    "status": null,
+    "typecode": "A319"
+  },
+  "route": {
+    "airline": "Delta Air Lines",
+    "callsign": "DAL2665",
+    "dest_iata": "ATL",
+    "dest_icao": "KATL",
+    "dest_name": "Hartsfield Jackson Atlanta International Airport",
+    "fetched_at": 1797290895.9900422,
+    "origin_iata": "MOB",
+    "origin_icao": "KMOB",
+    "origin_name": "Mobile Regional Airport"
+  },
+  "schedule": {
+    "current_streak": 1,
+    "days_heard": 2,
+    "first_day": "2026-11-15",
+    "hours": [
+      {
+        "count": 0,
+        "hour": 0
+      },
+      {
+        "count": 0,
+        "hour": 1
+      },
+      {
+        "count": 0,
+        "hour": 2
+      },
+      {
+        "count": 0,
+        "hour": 3
+      },
+      {
+        "count": 0,
+        "hour": 4
+      },
+      {
+        "count": 0,
+        "hour": 5
+      },
+      {
+        "count": 0,
+        "hour": 6
+      },
+      {
+        "count": 0,
+        "hour": 7
+      },
+      {
+        "count": 0,
+        "hour": 8
+      },
+      {
+        "count": 0,
+        "hour": 9
+      },
+      {
+        "count": 0,
+        "hour": 10
+      },
+      {
+        "count": 0,
+        "hour": 11
+      },
+      {
+        "count": 0,
+        "hour": 12
+      },
+      {
+        "count": 0,
+        "hour": 13
+      },
+      {
+        "count": 0,
+        "hour": 14
+      },
+      {
+        "count": 0,
+        "hour": 15
+      },
+      {
+        "count": 1,
+        "hour": 16
+      },
+      {
+        "count": 0,
+        "hour": 17
+      },
+      {
+        "count": 0,
+        "hour": 18
+      },
+      {
+        "count": 0,
+        "hour": 19
+      },
+      {
+        "count": 0,
+        "hour": 20
+      },
+      {
+        "count": 0,
+        "hour": 21
+      },
+      {
+        "count": 0,
+        "hour": 22
+      },
+      {
+        "count": 1,
+        "hour": 23
+      }
+    ],
+    "last_day": "2026-12-15",
+    "longest_streak": 1,
+    "max_count": 1,
+    "typical_hour": 23
+  },
+  "visits": [
+    {
+      "end_ts": 1797371406.0,
+      "polls": 2,
+      "start_ts": 1797371396.0
+    },
+    {
+      "end_ts": 1794804385.0,
+      "polls": 51,
+      "start_ts": 1794803715.0
+    }
+  ]
+}

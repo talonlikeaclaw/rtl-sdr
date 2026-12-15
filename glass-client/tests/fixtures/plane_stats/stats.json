@@ -1,0 +1,71 @@
+{
+  "avg_airborne_24h": 1.4412242058891722,
+  "busiest_day": {
+    "hex": "2026-12-02",
+    "name": null,
+    "typecode": null,
+    "value": 364.0
+  },
+  "busiest_hour": {
+    "hex": "1797116400",
+    "name": null,
+    "typecode": null,
+    "value": 10.0
+  },
+  "countries": 44,
+  "currently_airborne": 4,
+  "fastest": {
+    "hex": "abba93",
+    "name": "N855GT",
+    "typecode": "B748",
+    "value": 649.8
+  },
+  "first_seen": 1794683294.0,
+  "first_seen_today": 36,
+  "heard_today": 227,
+  "highest": {
+    "hex": "a195bd",
+    "name": "N201AC",
+    "typecode": "B47G",
+    "value": 47000.0
+  },
+  "max_range": {
+    "hex": "c01968",
+    "name": "C-FJQD",
+    "typecode": "A321",
+    "value": 48.778
+  },
+  "new_last_7d": 338,
+  "now": 1797371408.8247738,
+  "strongest": {
+    "hex": "c013b3",
+    "name": "C-FHLY",
+    "typecode": "H60",
+    "value": -2.4
+  },
+  "top_airframe": {
+    "hex": "c06aa4",
+    "name": "C-GOJZ",
+    "typecode": "CRJ7",
+    "value": 2292.0
+  },
+  "top_country": {
+    "code": "CA",
+    "count": 1118,
+    "name": "Canada"
+  },
+  "top_operator": {
+    "hex": "Air Canada",
+    "name": null,
+    "typecode": null,
+    "value": 64.0
+  },
+  "top_type": {
+    "hex": "CRJ9",
+    "name": null,
+    "typecode": null,
+    "value": 134.0
+  },
+  "total_aircraft": 2530,
+  "types_seen": 205
+}

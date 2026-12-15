@@ -1,0 +1,30 @@
+{
+  "feed": {
+    "age_secs": 0.9580841064453125,
+    "aircraft_count": 4,
+    "error": null,
+    "messages": 295257,
+    "ok": true,
+    "path": "/run/adsbfi-feed/aircraft.json"
+  },
+  "local_poller_age_secs": 2.955179214477539,
+  "network": {
+    "aircraft": 34,
+    "error": null,
+    "last_poll_at": 1797371408.4069164,
+    "nearby_feeders": 51,
+    "nearby_feeders_at": 1797371390.4285412,
+    "ok": true,
+    "radius_nm": 100.0,
+    "snapshot_at": 1797371378.5622427,
+    "snapshot_ok": true,
+    "snapshot_status": 200,
+    "totals": {
+      "beast_feeders": 7810,
+      "mlat_feeders": 7166,
+      "total_aircraft": 10830
+    }
+  },
+  "network_age_secs": 0.5482628345489502,
+  "snapshot_age_secs": 30.39293646812439
+}

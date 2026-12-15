@@ -1,0 +1,349 @@
+#![allow(dead_code)]
+
+use std::fs::{self, File};
+use std::io::BufWriter;
+use std::path::{Path, PathBuf};
+
+use serde_json::Value;
+
+pub const FIXTURE_ROOT: &str = "tests/fixtures";
+
+#[derive(Clone, Copy, Debug)]
+pub enum Source {
+    PlaneStats,
+    Tar1090,
+}
+
+pub struct FixtureSpec {
+    /// Path under `tests/fixtures/`.
+    pub fixture: &'static str,
+    pub source: Source,
+    /// API path for fixed endpoints; `None` for dynamic detail endpoints.
+    pub live_path: Option<&'static str>,
+    /// Required top-level keys when the fixture is an object.
+    pub required: &'static [&'static str],
+    /// Required keys on the first item when the fixture is an array.
+    pub item_required: &'static [&'static str],
+}
+
+const AIRCRAFT_ITEM: &[&str] = &[
+    "hex",
+    "country",
+    "first_seen",
+    "last_seen",
+    "last_alt_ft",
+    "last_gs_kts",
+    "last_lat",
+    "last_lon",
+    "last_range_nm",
+    "last_emergency",
+    "last_squawk",
+    "registration",
+    "typecode",
+    "sightings",
+    "max_alt_ft",
+    "max_gs_kts",
+    "max_range_nm",
+];
+
+pub const FIXTURE_SPECS: &[FixtureSpec] = &[
+    FixtureSpec {
+        fixture: "plane_stats/stats.json",
+        source: Source::PlaneStats,
+        live_path: Some("/api/stats"),
+        required: &[
+            "total_aircraft",
+            "types_seen",
+            "countries",
+            "heard_today",
+            "new_last_7d",
+            "first_seen",
+            "first_seen_today",
+            "now",
+            "busiest_day",
+            "busiest_hour",
+            "top_country",
+            "top_type",
+            "top_operator",
+            "top_airframe",
+            "max_range",
+            "highest",
+            "fastest",
+            "strongest",
+            "currently_airborne",
+            "avg_airborne_24h",
+        ],
+        item_required: &[],
+    },
+    FixtureSpec {
+        fixture: "plane_stats/live.json",
+        source: Source::PlaneStats,
+        live_path: Some("/api/live"),
+        required: &[],
+        item_required: AIRCRAFT_ITEM,
+    },
+    FixtureSpec {
+        fixture: "plane_stats/today.json",
+        source: Source::PlaneStats,
+        live_path: Some("/api/today"),
+        required: &["summary", "hours", "records", "new"],
+        item_required: &[],
+    },
+    FixtureSpec {
+        fixture: "plane_stats/emergencies.json",
+        source: Source::PlaneStats,
+        live_path: Some("/api/emergencies"),
+        required: &[],
+        item_required: &["ts", "hex", "squawk", "emergency"],
+    },
+    FixtureSpec {
+        fixture: "plane_stats/feed.json",
+        source: Source::PlaneStats,
+        live_path: Some("/api/feed"),
+        required: &[
+            "feed",
+            "network",
+            "local_poller_age_secs",
+            "network_age_secs",
+            "snapshot_age_secs",
+        ],
+        item_required: &[],
+    },
+    FixtureSpec {
+        fixture: "plane_stats/activity.json",
+        source: Source::PlaneStats,
+        live_path: Some("/api/activity"),
+        required: &[
+            "heatmap", "growth", "coverage", "range", "messages", "unique",
+        ],
+        item_required: &[],
+    },
+    FixtureSpec {
+        fixture: "plane_stats/records.json",
+        source: Source::PlaneStats,
+        live_path: Some("/api/records"),
+        required: &[
+            "fleet",
+            "visits_total",
+            "headline",
+            "longest_visits",
+            "oldest",
+            "one_hit_count",
+            "one_hits",
+            "rarest_types",
+            "top_callsigns",
+        ],
+        item_required: &[],
+    },
+    FixtureSpec {
+        fixture: "plane_stats/coverage.json",
+        source: Source::PlaneStats,
+        live_path: Some("/api/coverage"),
+        required: &[
+            "age_secs",
+            "error",
+            "fetched_at",
+            "local_count",
+            "network_count",
+            "overlap",
+            "missed",
+            "missed_rows",
+            "unique",
+            "unique_rows",
+            "ok",
+            "radius_nm",
+            "stale",
+        ],
+        item_required: &[],
+    },
+    FixtureSpec {
+        fixture: "plane_stats/polar.json",
+        source: Source::PlaneStats,
+        live_path: Some("/api/polar"),
+        required: &[
+            "center",
+            "width",
+            "height",
+            "radius",
+            "max_nm",
+            "first_day",
+            "recent_days",
+            "points",
+            "recent_points",
+            "rings",
+            "path",
+            "recent_path",
+        ],
+        item_required: &[],
+    },
+    FixtureSpec {
+        fixture: "plane_stats/types.json",
+        source: Source::PlaneStats,
+        live_path: Some("/api/types"),
+        required: &[],
+        item_required: &[
+            "designator",
+            "category",
+            "manufacturer",
+            "model",
+            "engine_type",
+            "engine_count",
+            "wtc",
+            "caught",
+            "sightings",
+            "first_seen",
+            "last_seen",
+            "wiki_title",
+            "wiki_extract",
+            "wiki_url",
+        ],
+    },
+    FixtureSpec {
+        fixture: "plane_stats/countries.json",
+        source: Source::PlaneStats,
+        live_path: Some("/api/countries"),
+        required: &[],
+        item_required: &[
+            "code",
+            "name",
+            "count",
+            "share",
+            "types",
+            "best_range_nm",
+            "last_seen",
+        ],
+    },
+    FixtureSpec {
+        fixture: "plane_stats/aircraft.json",
+        source: Source::PlaneStats,
+        live_path: Some("/api/aircraft"),
+        required: &[],
+        item_required: AIRCRAFT_ITEM,
+    },
+    FixtureSpec {
+        fixture: "plane_stats/aircraft_hex.json",
+        source: Source::PlaneStats,
+        live_path: None,
+        required: &[
+            "aircraft",
+            "callsigns",
+            "enrichment",
+            "route",
+            "schedule",
+            "visits",
+        ],
+        item_required: &[],
+    },
+    FixtureSpec {
+        fixture: "plane_stats/type_code.json",
+        source: Source::PlaneStats,
+        live_path: None,
+        required: &["type", "airframes", "operators"],
+        item_required: &[],
+    },
+    FixtureSpec {
+        fixture: "tar1090/aircraft.json",
+        source: Source::Tar1090,
+        live_path: Some("/data/aircraft.json"),
+        required: &["now", "messages", "aircraft"],
+        item_required: &[],
+    },
+    FixtureSpec {
+        fixture: "tar1090/stats.json",
+        source: Source::Tar1090,
+        live_path: Some("/data/stats.json"),
+        required: &[
+            "now",
+            "total",
+            "aircraft_with_pos",
+            "aircraft_without_pos",
+            "aircraft_count_by_type",
+            "last1min",
+            "last5min",
+            "last15min",
+        ],
+        item_required: &[],
+    },
+];
+
+pub fn fixture_path(rel: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join(FIXTURE_ROOT)
+        .join(rel)
+}
+
+pub fn load_fixture(rel: &str) -> Value {
+    let path = fixture_path(rel);
+    let text = fs::read_to_string(&path)
+        .unwrap_or_else(|e| panic!("read fixture {}: {e}", path.display()));
+    serde_json::from_str(&text).unwrap_or_else(|e| panic!("parse fixture {}: {e}", path.display()))
+}
+
+pub fn require_keys(value: &Value, keys: &[&str], context: &str) {
+    let obj = value
+        .as_object()
+        .unwrap_or_else(|| panic!("{context}: expected JSON object, got {value}"));
+    let missing: Vec<&str> = keys
+        .iter()
+        .copied()
+        .filter(|k| !obj.contains_key(*k))
+        .collect();
+    assert!(missing.is_empty(), "{context}: missing keys {missing:?}");
+}
+
+pub fn require_first_item_keys(value: &Value, keys: &[&str], context: &str) {
+    if keys.is_empty() {
+        return;
+    }
+    let items = value
+        .as_array()
+        .unwrap_or_else(|| panic!("{context}: expected JSON array, got {value}"));
+    if let Some(first) = items.first() {
+        require_keys(first, keys, &format!("{context}[0]"));
+    }
+}
+
+/// Keys present at the object's top level (or first array item's top level)
+/// that disappeared from a live response. Additive schema changes are allowed.
+pub fn removed_keys(fixture: &Value, live: &Value, context: &str) -> Vec<String> {
+    fn diff_object(
+        fixture: &serde_json::Map<String, Value>,
+        live: &serde_json::Map<String, Value>,
+        prefix: &str,
+    ) -> Vec<String> {
+        fixture
+            .keys()
+            .filter(|k| !live.contains_key(*k))
+            .map(|k| format!("{prefix}{k}"))
+            .collect()
+    }
+
+    match (fixture, live) {
+        (Value::Object(f), Value::Object(l)) => diff_object(f, l, &format!("{context}.")),
+        (Value::Array(f), Value::Array(l)) => match (f.first(), l.first()) {
+            (Some(Value::Object(f0)), Some(Value::Object(l0))) => {
+                diff_object(f0, l0, &format!("{context}[0]."))
+            }
+            _ => Vec::new(),
+        },
+        _ => Vec::new(),
+    }
+}
+
+pub fn save_png(name: &str, width: u32, height: u32, rgba: &[u8]) -> PathBuf {
+    let base = std::env::var_os("CARGO_TARGET_TMPDIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("target"));
+    let dir = base.join("glass-e2e");
+    fs::create_dir_all(&dir).expect("create artifact dir");
+    let path = dir.join(format!("{name}.png"));
+
+    let file = File::create(&path).expect("create PNG artifact");
+    let w = BufWriter::new(file);
+    let mut encoder = png::Encoder::new(w, width, height);
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    let mut writer = encoder.write_header().expect("write PNG header");
+    writer.write_image_data(rgba).expect("write PNG data");
+    path
+}

@@ -1,0 +1,36 @@
+{
+  "now": 1797370175.0,
+  "messages": 123456,
+  "aircraft": [
+    {
+      "hex": "abc123",
+      "flight": "TEST123 ",
+      "alt_baro": "ground",
+      "gs": 12.0,
+      "seen": 0.5
+    },
+    {
+      "hex": "def456",
+      "alt_baro": 35000,
+      "alt_geom": 36000,
+      "lat": 45.5,
+      "lon": -73.6,
+      "gs": 450.0,
+      "track": 90.0,
+      "r_dst": 42.0,
+      "r_dir": 123.4,
+      "seen": 1.0,
+      "seen_pos": 1.5,
+      "category": "A3",
+      "dbFlags": 1,
+      "future_field": {
+        "x": 1
+      }
+    },
+    {
+      "hex": "000001",
+      "alt_baro": null,
+      "seen": 30.0
+    }
+  ]
+}
