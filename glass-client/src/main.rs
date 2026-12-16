@@ -39,7 +39,8 @@ fn main() -> Result<(), String> {
         min_size: (720.0, 480.0),
         ..Options::default()
     };
-    let app = GlassClient::new(shared, config.reduce_motion, config.reduce_transparency);
+    let app = GlassClient::new(shared, config.reduce_motion, config.reduce_transparency)
+        .with_tar1090_url(config.tar1090_url.as_str());
     let result = run(options, app);
     poller.abort();
     runtime.shutdown_timeout(Duration::from_millis(250));

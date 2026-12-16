@@ -554,8 +554,8 @@ pub struct Visit {
 pub struct AircraftProfile {
     pub aircraft: Aircraft,
     pub callsigns: Vec<CallsignHistory>,
-    pub enrichment: Enrichment,
-    pub route: Route,
+    pub enrichment: Option<Enrichment>,
+    pub route: Option<Route>,
     pub schedule: Schedule,
     pub visits: Vec<Visit>,
 }

@@ -1,11 +1,33 @@
 //! Shell screens. Real dashboard views replace the placeholders in later checkpoints.
 
 pub mod components;
+pub mod fleet;
+pub mod live;
+pub mod overview;
+pub mod profile;
+
+use std::time::Instant;
 
 use rust_glass::prelude::*;
 
 use crate::state::{OverallStatus, SharedState, SnapshotStatus};
 use crate::theme;
+
+/// Cross-screen UI state that must survive frames and tab switches.
+#[derive(Debug, Default)]
+pub struct ViewState {
+    /// Fleet search, filters, paging, and selected profile.
+    pub fleet: fleet::FleetState,
+    /// Selected type designator for the Types profile.
+    pub selected_type: Option<String>,
+}
+
+/// Navigation actions raised by a screen during a frame.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ScreenAction {
+    /// Open the native type profile for a designator.
+    OpenTypeProfile(String),
+}
 
 /// Top-level screens reachable from the navigation shell.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -89,9 +111,9 @@ impl Tab {
     /// Placeholder note until the screen is built.
     pub fn placeholder(self) -> &'static str {
         match self {
-            Self::Overview => "Overview cards and the live overhead panel arrive in Checkpoint 6.",
-            Self::Live => "The 1 Hz live aircraft table arrives in Checkpoint 6.",
-            Self::Fleet => "Fleet filters, search and row selection arrive in Checkpoint 7.",
+            Self::Overview => "Overview is implemented.",
+            Self::Live => "Live traffic is implemented.",
+            Self::Fleet => "Fleet is implemented.",
             Self::Today => "The daily digest and hour histogram arrive in Checkpoint 8.",
             Self::Activity => "The heatmap and activity charts arrive in Checkpoint 8.",
             Self::Records => "The records table arrives in Checkpoint 8.",
@@ -104,14 +126,22 @@ impl Tab {
 }
 
 /// Draws the active screen inside the content panel.
-pub fn draw_screen(ui: &mut Ui, tab: Tab, overall: &OverallStatus, shared: &SharedState) {
+pub fn draw_screen(
+    ui: &mut Ui,
+    tab: Tab,
+    overall: &OverallStatus,
+    shared: &SharedState,
+    now: Instant,
+    tar1090_base: Option<&str>,
+    state: &mut ViewState,
+) -> Option<ScreenAction> {
     ui.heading(tab.label());
     ui.styled_text(
         tab.tagline(),
         TextStyle::new(12.0).weight(Weight::Medium),
         theme::MUTED_SLATE,
     );
-    ui.space(10.0);
+    ui.space(8.0);
 
     match overall.status {
         SnapshotStatus::Loading => {
@@ -121,7 +151,7 @@ pub fn draw_screen(ui: &mut Ui, tab: Tab, overall: &OverallStatus, shared: &Shar
                 "Waiting for the first poll from the Pi.",
                 theme::FAINT_SLATE,
             );
-            ui.space(10.0);
+            ui.space(8.0);
         }
         SnapshotStatus::Offline => {
             let detail = match &overall.last_error {
@@ -129,7 +159,7 @@ pub fn draw_screen(ui: &mut Ui, tab: Tab, overall: &OverallStatus, shared: &Shar
                 None => "No data yet · waiting for a successful poll.".to_string(),
             };
             components::state_note(ui, "empty", &detail, theme::FAINT_SLATE);
-            ui.space(10.0);
+            ui.space(8.0);
         }
         SnapshotStatus::Stale => {
             let age = overall.age_secs.unwrap_or(0);
@@ -138,29 +168,34 @@ pub fn draw_screen(ui: &mut Ui, tab: Tab, overall: &OverallStatus, shared: &Shar
                 None => format!("Some endpoints failed · last success {age}s ago"),
             };
             components::state_note(ui, "stale", &detail, theme::SKY_BLUE);
-            ui.space(10.0);
+            ui.space(8.0);
         }
         SnapshotStatus::Connected => {}
     }
 
-    components::glass_card(ui, |ui| {
-        components::eyebrow(ui, &format!("{} screen", tab.label()));
-        ui.label(tab.placeholder());
-        ui.styled_text(
-            &format!("source: {}", tab.endpoint()),
-            TextStyle::new(11.5),
-            theme::FAINT_SLATE,
-        );
-        if tab == Tab::Overview {
-            let stats = shared.stats();
-            if let Some(stats) = stats.data {
-                ui.space(4.0);
-                ui.styled_text(
-                    &format!("all-time aircraft: {}", stats.total_aircraft),
-                    TextStyle::new(15.0).weight(Weight::Semibold),
-                    theme::INSTRUMENT_TEXT,
-                );
-            }
+    match tab {
+        Tab::Overview => {
+            overview::draw(ui, shared, now, tar1090_base);
+            None
         }
-    });
+        Tab::Live => {
+            live::draw(ui, shared, now, tar1090_base);
+            None
+        }
+        Tab::Fleet => fleet::draw(ui, shared, now, tar1090_base, &mut state.fleet),
+        _ => {
+            ScrollArea::new().id("placeholder-scroll").show(ui, |ui| {
+                components::glass_card(ui, |ui| {
+                    components::eyebrow(ui, &format!("{} screen", tab.label()));
+                    ui.label(tab.placeholder());
+                    ui.styled_text(
+                        &format!("source: {}", tab.endpoint()),
+                        TextStyle::new(11.5),
+                        theme::FAINT_SLATE,
+                    );
+                });
+            });
+            None
+        }
+    }
 }

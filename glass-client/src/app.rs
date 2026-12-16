@@ -5,9 +5,9 @@ use std::time::{Duration, Instant};
 
 use rust_glass::prelude::*;
 
-use crate::state::SharedState;
+use crate::state::{Demand, SharedState};
 use crate::theme;
-use crate::views::{self, components, Tab};
+use crate::views::{self, components, ScreenAction, Tab, ViewState};
 
 const MARGIN: f32 = 16.0;
 const HEADER_HEIGHT: f32 = 48.0;
@@ -19,6 +19,8 @@ pub struct GlassClient {
     shared: SharedState,
     reduce_motion: bool,
     reduce_transparency: bool,
+    tar1090_url: Option<String>,
+    view_state: ViewState,
 }
 
 impl Default for GlassClient {
@@ -35,12 +37,39 @@ impl GlassClient {
             shared,
             reduce_motion,
             reduce_transparency,
+            tar1090_url: None,
+            view_state: ViewState::default(),
         }
+    }
+
+    /// Sets the tar1090 base URL used for live-map links.
+    pub fn with_tar1090_url(mut self, base: impl Into<String>) -> Self {
+        self.tar1090_url = Some(base.into().trim_end_matches('/').to_string());
+        self
     }
 
     /// Currently selected navigation tab.
     pub fn active_tab(&self) -> Tab {
         self.active_tab
+    }
+
+    /// Reconciles the poller demand with the visible screen.
+    fn sync_demand(&self) {
+        let mut demand = Demand::default();
+        match self.active_tab {
+            Tab::Fleet => {
+                if let Some(hex) = &self.view_state.fleet.profile_hex {
+                    demand.aircraft_profile = Some(hex.clone());
+                } else {
+                    demand.fleet = Some(self.view_state.fleet.query.clone());
+                }
+            }
+            Tab::Types => {
+                demand.type_profile = self.view_state.selected_type.clone();
+            }
+            _ => {}
+        }
+        self.shared.set_demand(demand);
     }
 }
 
@@ -89,12 +118,32 @@ impl App for GlassClient {
                 components::nav(ui, &mut self.active_tab);
             });
 
+        if self.active_tab != Tab::Fleet {
+            self.view_state.fleet.profile_hex = None;
+        }
+
+        let active_tab = self.active_tab;
+        let tar_url = self.tar1090_url.as_deref();
+        let shared = &self.shared;
+        let view_state = &mut self.view_state;
+        let mut action = None;
         Panel::new("content", content_rect)
             .corner(Corner::Radius(theme::PANEL_RADIUS))
             .padding(20.0)
             .show(ctx, |ui| {
-                views::draw_screen(ui, self.active_tab, &overall, &self.shared);
+                action =
+                    views::draw_screen(ui, active_tab, &overall, shared, now, tar_url, view_state);
             });
+
+        if let Some(action) = action {
+            match action {
+                ScreenAction::OpenTypeProfile(code) => {
+                    self.view_state.selected_type = Some(code);
+                    self.active_tab = Tab::Types;
+                }
+            }
+        }
+        self.sync_demand();
 
         if overall.age_secs.is_some() {
             ctx.request_repaint_after(Duration::from_secs(1));

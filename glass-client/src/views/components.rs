@@ -311,3 +311,152 @@ pub fn glass_card<R>(ui: &mut Ui, f: impl FnOnce(&mut Ui) -> R) -> R {
     let material = ui.ctx.theme.regular;
     ui.glass_panel(material, f)
 }
+
+/// One summary card value.
+pub struct StatCard {
+    pub label: String,
+    pub value: String,
+    pub unit: String,
+    pub note: Option<String>,
+}
+
+/// Draws a glass stat card with a label, a numeral carrying its unit, and an
+/// optional supporting line.
+pub fn stat_card(ui: &mut Ui, card: &StatCard) {
+    let width = ui.available_width();
+    let pad = 14.0;
+    let text_width = (width - 28.0).max(40.0);
+    let label_style = TextStyle::new(10.0).weight(Weight::Semibold);
+    let value_style = TextStyle::new(20.0).weight(Weight::Semibold);
+    let unit_style = TextStyle::new(10.5).weight(Weight::Medium);
+    let note_style = TextStyle::new(10.5).wrap(text_width);
+    let label_layout = ui.layout_text(&card.label.to_ascii_uppercase(), &label_style);
+    let value_layout = ui.layout_text(&card.value, &value_style);
+    let unit_layout = (!card.unit.is_empty()).then(|| ui.layout_text(&card.unit, &unit_style));
+    let note_layout = card
+        .note
+        .as_ref()
+        .map(|note| ui.layout_text(note, &note_style));
+    let mut height = pad + label_layout.size.y + 5.0 + value_layout.size.y + pad;
+    if let Some(note) = &note_layout {
+        height += 3.0 + note.size.y;
+    }
+    let rect = ui.allocate(vec2(width, height.max(76.0)));
+    let (top, bottom) = if ui.ctx.theme.reduce_transparency {
+        (theme::OPAQUE_SURFACE, theme::OPAQUE_SURFACE)
+    } else {
+        (theme::GLASS_TOP, theme::GLASS_BOTTOM)
+    };
+    {
+        let mut painter = ui.painter();
+        painter.gradient(
+            rect,
+            Corner::Radius(theme::CARD_RADIUS),
+            top,
+            bottom,
+            vec2(0.5, 1.0),
+        );
+        painter.stroke(
+            rect,
+            Corner::Radius(theme::CARD_RADIUS),
+            1.0,
+            theme::HAIRLINE_STROKE,
+        );
+        painter.fill(
+            Rect::from_min_size(vec2(rect.min.x + 14.0, rect.min.y + pad), vec2(2.0, 10.0)),
+            1.0,
+            theme::SKY_BLUE,
+        );
+        painter.text(
+            vec2(rect.min.x + 22.0, rect.min.y + pad),
+            &label_layout,
+            theme::FAINT_SLATE,
+        );
+        let value_pos = vec2(
+            rect.min.x + pad,
+            rect.min.y + pad + label_layout.size.y + 5.0,
+        );
+        painter.text(value_pos, &value_layout, theme::INSTRUMENT_TEXT);
+        if let Some(unit) = &unit_layout {
+            painter.text(
+                vec2(
+                    value_pos.x + value_layout.size.x + 4.0,
+                    value_pos.y + value_layout.size.y - unit.size.y - 2.0,
+                ),
+                unit,
+                theme::MUTED_SLATE,
+            );
+        }
+        if let Some(note) = &note_layout {
+            painter.text(
+                vec2(rect.min.x + pad, rect.min.y + height - pad - note.size.y),
+                note,
+                theme::FAINT_SLATE,
+            );
+        }
+    }
+    let id = ui.next_id();
+    if let Some(node) = ui.access(id, Role::Label, rect) {
+        node.label(format!("{}: {} {}", card.label, card.value, card.unit));
+        if let Some(note) = &card.note {
+            node.value(note.clone());
+        }
+    }
+}
+
+/// Lays out stat cards in a responsive grid.
+pub fn stat_grid(ui: &mut Ui, cards: &[StatCard]) {
+    let width = ui.available_width();
+    let columns = if width >= 600.0 {
+        4
+    } else if width >= 420.0 {
+        2
+    } else {
+        1
+    };
+    for chunk in cards.chunks(columns) {
+        ui.grid(columns, 10.0, |ui, index| {
+            if let Some(card) = chunk.get(index) {
+                stat_card(ui, card);
+            }
+        });
+        ui.space(2.0);
+    }
+}
+
+/// Lays out key/value items in a responsive grid.
+pub fn kv_grid(ui: &mut Ui, items: &[(String, String)]) {
+    let width = ui.available_width();
+    let columns = if width >= 600.0 { 3 } else { 2 };
+    for chunk in items.chunks(columns) {
+        ui.grid(columns, 12.0, |ui, index| {
+            if let Some((key, value)) = chunk.get(index) {
+                kv_cell(ui, key, value);
+            }
+        });
+        ui.space(2.0);
+    }
+}
+
+fn kv_cell(ui: &mut Ui, key: &str, value: &str) {
+    let width = ui.available_width();
+    let key_style = TextStyle::new(10.0).weight(Weight::Semibold).wrap(width);
+    let value_style = TextStyle::new(12.0).wrap(width);
+    let key_layout = ui.layout_text(&key.to_ascii_uppercase(), &key_style);
+    let value_layout = ui.layout_text(value, &value_style);
+    let height = key_layout.size.y + 4.0 + value_layout.size.y;
+    let rect = ui.allocate(vec2(width, height));
+    {
+        let mut painter = ui.painter();
+        painter.text(rect.min, &key_layout, theme::FAINT_SLATE);
+        painter.text(
+            vec2(rect.min.x, rect.min.y + key_layout.size.y + 4.0),
+            &value_layout,
+            theme::DATA_TEXT,
+        );
+    }
+    let id = ui.next_id();
+    if let Some(node) = ui.access(id, Role::Label, rect) {
+        node.label(format!("{key}: {value}"));
+    }
+}

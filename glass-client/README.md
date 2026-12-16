@@ -9,12 +9,13 @@ client.
 
 ## Status
 
-**Checkpoint 5 of 9 is complete.** The window now uses the dashboard shell:
-static gradient/grid backdrop, header with global connection status pill,
-sidebar navigation across all 10 screens, content panel, glass cards, custom
-paint helpers, and loading/empty/stale notes. Reduced motion/transparency flags
-are applied. Screens are placeholders until Checkpoints 6–8. The shell also
-handles 1 Hz age repaints and idle behavior.
+**Checkpoint 7 of 9 is complete.** Fleet and the aircraft profile are real
+screens. Fleet uses server-side filtering and sorting with a debounced search,
+all web-query filters, responsive columns, local 100-row paging, latest-wins
+requests, and retained rows while a new query loads. Selecting a row opens the
+profile with identity, enrichment, route, records, last-observed values,
+callsigns, schedule, visits, tar1090 links, and a type link. The remaining tabs
+are placeholders until Checkpoint 8.
 
 | Part | Status |
 |---|---|
@@ -24,6 +25,17 @@ handles 1 Hz age repaints and idle behavior.
 | Global connected/stale/offline/loading status pill with age | Working |
 | Loading, empty, and stale state notes | Working |
 | Reduced motion / reduced transparency flags | Working |
+| Overview: live overhead, summary cards, feeder card, emergencies | Working |
+| Live: 1 Hz table, `/api/live` join, range sort, ground/missing fields | Working |
+| Live tar1090 map links (`OpenUrl`) | Working |
+| Fleet: server-side filters/sort, debounced search, country/alt range, clear all | Working |
+| Fleet: responsive columns, 100-row pager, retained rows, latest-wins | Working |
+| Fleet tar1090 map links and profile row selection | Working |
+| Aircraft profile: identity, enrichment, route, records, observed, callsigns | Working |
+| Aircraft profile: schedule bars/summary, visits, tar1090 links, type link | Working |
+| Profile nullable enrichment/route tolerant handling | Working |
+| Empty/no-data vs zero-aircraft live states | Working |
+| Shared formatters (`fmt.rs`) for units, ranges, bearings, age, duration, UTC | Working |
 | Config, `--pi`, URL/poll/theme environment variables | Working |
 | Tolerant serde models for all plane-stats and tar1090 endpoints | Working |
 | Custom tar1090 altitude handling (`"ground"`, null, feet) | Working |
@@ -35,14 +47,13 @@ handles 1 Hz age repaints and idle behavior.
 | Bounded keyed cache (8 entries per resource) | Working |
 | Coalesced UI waker + 1 Hz age repaint | Working |
 | No `/api/aircraft` polling while Fleet is closed | Working |
-| Overview stats preview in shell | Working |
 | Fixture capture script and checked-in fixtures | Working |
 | Edge fixtures for every model | Working |
 | Offline fixture contract tests + model tests + unit tests | Working |
 | Mock HTTP server, fetch, cadence, demand, backoff tests | Working |
 | Live Pi contract test (typed models + removed-key drift) | Working |
-| Headless GPU E2E shell, navigation, state, idle tests + PNG artifacts | Working |
-| Real dashboard screens | Planned — Checkpoints 6–8 |
+| Headless GPU E2E shell, navigation, Overview, Live, Fleet, profile, mutation tests + PNG artifacts | Working |
+| Remaining dashboard screens | Planned — Checkpoint 8 |
 | Resilience polish, docs polish, CI workflow | Planned — Checkpoint 9 |
 
 Check `PLAN.md` for the complete checkpoint list. Update the table above at the
@@ -108,12 +119,21 @@ Close the window normally to exit. The current window contains:
   (`loading`, `connected · Ns ago`, `stale · Ns ago`, or `offline · no data`).
 - Sidebar tabs for Overview, Live, Fleet, Today, Activity, Records, Countries,
   Coverage, Types, and Feed.
-- A content panel with the active screen title, tagline, and a placeholder glass
-  card. The Overview placeholder shows `all-time aircraft: <N>` when stats are
-  available.
-- A loading, empty, or stale state note when applicable.
-- The shell does not display live screen data yet; those screens arrive in
-  Checkpoints 6–8.
+- A real **Overview** screen: live overhead table, summary cards, feeder
+  status, and recent emergencies.
+- A real **Live** screen: 1 Hz aircraft table joined with `/api/live`, sorted by
+  range, with altitude/speed/climb/range/bearing/seen columns and a `Map` link
+  that opens `http://<pi>:8080/?icao=<hex>` in the browser.
+- A real **Fleet** screen: debounced search, all server filter chips, country
+  and altitude fields, sortable headers, `Clear all`, paged results (100 rows
+  per page), retained previous rows while updating, and `Map` links. Click a
+  row to open its aircraft profile.
+- An **aircraft profile** opened from a Fleet row: latest state cards, identity
+  and enrichment, route, records, last observed, callsigns, schedule bars and
+  summary, visits, tar1090 map/trace links, and a type link. `Back to fleet`
+  returns with search, filters, and page state preserved.
+- Placeholder glass cards for the remaining screens until Checkpoint 8.
+- Loading, empty, stale, and zero-aircraft notes when applicable.
 
 Compare the displayed value with the API:
 
@@ -165,8 +185,8 @@ The default test run includes:
 - **`tests/fixtures.rs`** — validates every fixture, nested endpoint shapes,
   synthetic edge fixtures, and fixture size limits.
 - **`tests/models.rs`** — deserializes every fixture into its typed model,
-  checks every edge fixture, and verifies malformed payloads return errors
-  without panics.
+  checks every edge fixture (including null profile enrichment/route), and
+  verifies malformed payloads return errors without panics.
 - **`tests/net.rs`** — checks JSON fetch success, request path logging, HTTP
   503, malformed JSON, and timeouts.
 - **`tests/poll.rs`** — starts the mock server with all fixture routes. It
@@ -175,18 +195,30 @@ The default test run includes:
   latest-wins discarded responses, demand switching without unrelated fetches,
   stale-data retention, error isolation, backoff retry bounds, recovery, and
   that a failing profile does not delay stats polling.
+- **`tests/fleet.rs`** — drives the real app against the mock server. It checks
+  Fleet fixture rendering and map links; search debounce; combined filter/country/
+  altitude exact query encoding; sort toggle direction and query params; Clear
+  all reset; previous rows retained while updating; delayed old response
+  discarded; profile request/selection; profile accessibility values; map link;
+  Back preserving filters/search; and the Type link switching to Types with type
+  profile demand. PNG artifacts: `checkpoint-7-fleet.png`,
+  `checkpoint-7-profile.png`.
 - **`tests/e2e.rs`** — runs the real app with `rust-glass::headless::Headless`.
   It checks the shell backdrop, accessibility labels/roles, gradient and
-  sky-blue custom-paint pixels, all 10 navigation tabs by scripted clicks
-  without changing demand, active tab/content title/status pill in the
-  accessibility tree, loading/connected/stale/empty states, reduced
-  motion/transparency flags, idle behavior, and the 1 Hz age repaint deadline.
-  It also runs the real poller against the mock server and verifies the fetched
-  stats value and connected status pill. PNG artifacts go to:
+  sky-blue custom-paint pixels, all 10 navigation tabs by scripted clicks with
+  Fleet-only demand, active tab/content title/status pill in the accessibility
+  tree, loading/connected/stale/empty states, reduced motion/transparency flags,
+  idle behavior, and the 1 Hz age repaint deadline. It also checks Overview
+  fixture values/feed/emergencies, Live join/sort/ground/missing fields/tar1090
+  link, empty vs zero-aircraft states, and a mock-server mutation sequence
+  (appear, move, ground, disappear, join, empty). PNG artifacts go to:
 
   ```text
   target/glass-e2e/checkpoint-5-shell.png
-  target/glass-e2e/checkpoint-5-connected.png
+  target/glass-e2e/checkpoint-6-overview.png
+  target/glass-e2e/checkpoint-6-live.png
+  target/glass-e2e/checkpoint-7-fleet.png
+  target/glass-e2e/checkpoint-7-profile.png
   ```
 
   The path uses `CARGO_TARGET_TMPDIR` when Cargo sets it; otherwise it falls
@@ -204,7 +236,9 @@ checked-in fixture disappeared from the live response. Object responses are
 compared recursively; arrays of objects are compared only when their rows have
 a uniform key set, so optional per-aircraft tar1090 fields do not cause false
 drift. Additive changes are allowed. It also fetches one live aircraft profile
-and one live type profile and parses both into their typed models.
+and one live type profile and parses both into their typed models. Profile
+`enrichment` and `route` are optional because the live API returns `null` for
+some aircraft.
 
 The E2E tests need a GPU/Vulkan adapter, but no window. `rust-glass` uses
 `Quality::Full` in headless mode. The tests do not compare PNGs byte-for-byte,
@@ -271,6 +305,7 @@ glass-client/
 │   ├── lib.rs              # library root (exposes modules to integration tests)
 │   ├── main.rs             # config, tracing, tokio runtime, poller, run()
 │   ├── config.rs           # URLs, PollConfig, --pi/env parsing and validation
+│   ├── fmt.rs              # shared unit, range, bearing, age, UTC formatting
 │   ├── model.rs            # tolerant serde models for all endpoints
 │   ├── state.rs            # snapshots, keyed caches, demand, coalesced waker
 │   ├── net.rs              # HTTP client and generic JSON fetch/error mapping
@@ -278,8 +313,12 @@ glass-client/
 │   ├── app.rs              # GlassClient App shell, layout, 1 Hz age repaint
 │   ├── theme.rs            # DESIGN.md tokens + rust-glass theme setup
 │   └── views/
-│       ├── mod.rs          # Tab definitions and placeholder screen dispatch
-│       └── components.rs   # backdrop, header/status pill, nav, states, cards
+│       ├── mod.rs          # Tab definitions, ViewState, screen dispatch
+│       ├── components.rs   # backdrop, header/status pill, nav, states, cards
+│       ├── overview.rs     # Overview screen
+│       ├── live.rs         # live join/sort/table and map links
+│       ├── fleet.rs        # Fleet filters/sort/paging/table and state
+│       └── profile.rs      # aircraft profile panels, tables, links
 └── tests/
     ├── common/
     │   ├── mod.rs          # fixtures, key checks, removed-key drift, PNG writer
@@ -290,6 +329,7 @@ glass-client/
     ├── poll.rs             # cadence, demand, latest-wins, backoff tests
     ├── live_pi.rs          # ignored live Pi contract test
     ├── e2e.rs              # headless GPU E2E tests
+    ├── fleet.rs            # Fleet/profile interaction and query E2E tests
     └── fixtures/
         ├── manifest.json
         ├── plane_stats/    # captured plane-stats endpoint fixtures
@@ -301,10 +341,9 @@ glass-client/
 
 See `PLAN.md` for the full architecture. The main additions are:
 
-- `src/fmt.rs` — thousands, age, duration, and altitude formatting.
-- `src/views/` — one file per real screen replacing the shell placeholders.
-- UI wiring that calls the existing demand API for Fleet, aircraft profile,
-  and type profile screens.
+- `src/views/` — remaining real screens (Today, Activity, Records, Countries,
+  Coverage, Types, Feed) replacing the shell placeholders.
+- Type profile UI wired to the existing `selected_type` state and type demand.
 
 ## How it works
 
@@ -317,7 +356,7 @@ flowchart LR
     Poller -->|"fixed endpoints + backoff"| Pi["Pi :8081 and :8080"]
     Pi -->|JSON| Model["model.rs"]
     Model --> State["state.rs snapshots"]
-    UI["views shell / demand signals"] -->|"future Fleet and profiles"| State
+    UI["views/Fleet/profile via ViewState"] -->|"Fleet query + profile/type keys"| State
     State -->|"coalesced Waker + 1 Hz age deadline"| App["app.rs GlassClient"]
     App -->|"reads snapshots, never HTTP"| Panel["rust-glass shell window"]
 ```
@@ -356,13 +395,30 @@ flowchart LR
   `None`; the app must tolerate that. In `update`, it acknowledges any pending
   wake, computes the aggregate status, paints the static backdrop, header with
   status pill, sidebar navigation, and content panel, then delegates the active
-  screen to `views`. While a last-success age is visible it requests a repaint
-  after 1 second. It never does HTTP on the UI thread.
-- `src/views/` holds the shell UI. `Tab` lists the 10 screens and their
-  metadata. `components.rs` paints the DESIGN.md backdrop, status pill, nav,
-  state notes, and glass cards using tokens from `theme.rs`, and adds
-  accessibility nodes for custom-painted elements. Real screen views replace
-  the placeholder dispatch in Checkpoints 6–8.
+  screen to `views`. It keeps `ViewState` for Fleet search/filters/paging/profile
+  selection and selected type designator, clears the profile when leaving Fleet,
+  handles screen actions (type-profile navigation), and calls `sync_demand` so
+  the poller only fetches Fleet while the list is visible, the selected profile
+  while it is open, and the selected type on the Types screen. While a
+  last-success age is visible it requests a repaint after 1 second. It never
+  does HTTP on the UI thread.
+- `src/views/` holds the UI. `Tab` lists the 10 screens and their metadata;
+  `ViewState` and `ScreenAction` carry state/actions across frames.
+  `components.rs` paints the DESIGN.md backdrop, status pill, nav, state notes,
+  stat cards, key/value grids, and glass cards using tokens from `theme.rs`,
+  and adds accessibility nodes for custom-painted elements.
+  `views/live.rs` joins tar1090 rows with `/api/live`, sorts by range, formats
+  columns, and emits `OpenUrl` host commands for tar1090 links.
+  `views/overview.rs` composes the live overhead panel, summary cards, feeder
+  key/value grid, and recent emergencies.
+  `views/fleet.rs` owns `FleetState`, debounced search (400 ms), all server
+  filters/chips, country/altitude fields, sortable headers, `Clear all`,
+  responsive table columns, 100-row paging, retained rows, latest-wins display,
+  row selection, and map links. `views/profile.rs` renders the profile from the
+  keyed `/api/aircraft/:hex` snapshot: latest state, identity/enrichment/route,
+  records, last observed, callsigns, schedule bars/summary, visits, tar1090
+  links, and type navigation. `fmt.rs` holds shared number, altitude, speed,
+  climb, range, bearing, age, duration, and UTC formatters.
 - The poller publishes into shared state and calls `Waker::wake()` through the
   coalescing gate. rust-glass draws only when something changes, so the wake is
   what shows new data without waiting for mouse movement.
@@ -406,9 +462,9 @@ flowchart LR
 | 3 | Full models and contract coverage | Complete |
 | 4 | State machine, scheduler, demand polling | Complete |
 | 5 | Shell, theme, navigation, status | Complete |
-| 6 | Overview and Live | Next |
-| 7 | Fleet and aircraft profile | Planned |
-| 8 | Remaining screens | Planned |
+| 6 | Overview and Live | Complete |
+| 7 | Fleet and aircraft profile | Complete |
+| 8 | Remaining screens | Next |
 | 9 | Resilience, performance, docs, release | Planned |
 
 ## Troubleshooting
@@ -471,15 +527,21 @@ Check that the NVIDIA driver is active with `vulkaninfo --summary`.
 ## Scope and limitations
 
 - Read-only client. It does not write to plane-stats or tar1090.
-- No embedded map. The tar1090 map stays in the browser. The client provides a
-  link to it when implemented.
+- No embedded map. The tar1090 map stays in the browser. Live table rows have a
+  `Map` link that opens tar1090 in the default browser.
 - No authentication. Use it on a trusted LAN or Tailscale network only.
 - Linux/Vulkan is the primary target. Windows/DX12 and macOS/Metal support comes
   from rust-glass but is not gated on this workstation.
-- All fixed endpoints are polled and stored in shared state, but the visible
-  screens are shell placeholders (Overview previews `/api/stats`) until
-  Checkpoints 6–8. Demand signals for Fleet and profiles exist in the
-  state/poller layer and are wired to real screens in Checkpoints 7–8.
+- Overview, Live, Fleet, and the aircraft profile are implemented. The other
+  seven tabs are shell placeholders until Checkpoint 8. The profile type link
+  already switches to Types and selects type-profile demand; the Types view
+  renders that demand in Checkpoint 8.
+- Fleet fetches the full filtered `/api/aircraft` list and pages locally 100
+  rows at a time; it does not send a `page` parameter because the server API
+  returns the full list. Search/filters/sort are sent to the server using the
+  web UI's query parameter order and encoding.
+- Aircraft profile `enrichment` and `route` are optional; live responses can
+  return `null` for them.
 - The shell uses no animation; reduced-motion is honored by immediate state
   changes and reduced-transparency uses opaque surfaces instead of clear glass.
 - Polling uses the production 60 s backoff cap; tests inject shorter intervals

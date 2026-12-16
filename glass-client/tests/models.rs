@@ -296,15 +296,15 @@ fn all_plane_stats_fixtures_deserialize_into_models() {
         profile_raw["callsigns"].as_array().unwrap().len()
     );
     assert_eq!(
-        profile.enrichment.serialnumber.as_deref(),
+        profile.enrichment.as_ref().unwrap().serialnumber.as_deref(),
         profile_raw["enrichment"]["serialnumber"].as_str()
     );
     assert_eq!(
-        profile.route.origin_icao.as_deref(),
+        profile.route.as_ref().unwrap().origin_icao.as_deref(),
         profile_raw["route"]["origin_icao"].as_str()
     );
     assert_eq!(
-        profile.route.dest_icao.as_deref(),
+        profile.route.as_ref().unwrap().dest_icao.as_deref(),
         profile_raw["route"]["dest_icao"].as_str()
     );
     assert_eq!(profile.schedule.hours.len(), 24);
@@ -547,9 +547,11 @@ fn all_edge_fixtures_deserialize_tolerantly() {
     assert_eq!(profile.aircraft.hex, "abc123");
     assert_eq!(profile.aircraft.position(), None);
     assert!(profile.callsigns.is_empty());
-    assert!(!profile.enrichment.network);
-    assert_eq!(profile.enrichment.operator, None);
-    assert_eq!(profile.route.airline, None);
+    let enrichment = profile.enrichment.as_ref().expect("edge enrichment");
+    assert!(!enrichment.network);
+    assert_eq!(enrichment.operator, None);
+    let route = profile.route.as_ref().expect("edge route");
+    assert_eq!(route.airline, None);
     assert!(profile.schedule.hours.is_empty());
     assert_eq!(profile.visits.len(), 1);
     assert_eq!(profile.visits[0].end_ts, None);
@@ -570,6 +572,17 @@ fn all_edge_fixtures_deserialize_tolerantly() {
     assert_eq!(tar_stats.last_1min.messages, 0);
     assert_eq!(tar_stats.last_5min.start, 0.0);
     assert_eq!(tar_stats.total.messages_valid, 0);
+}
+
+#[test]
+fn profile_allows_null_enrichment_and_route() {
+    let profile: AircraftProfile = serde_json::from_str(
+        r#"{"aircraft":{"hex":"abc123"},"enrichment":null,"route":null,"callsigns":[],"visits":[]}"#,
+    )
+    .expect("null enrichment and route are valid API responses");
+    assert!(profile.enrichment.is_none());
+    assert!(profile.route.is_none());
+    assert!(profile.schedule.hours.is_empty());
 }
 
 #[test]
