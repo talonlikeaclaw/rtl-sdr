@@ -9,17 +9,21 @@ client.
 
 ## Status
 
-**Checkpoint 4 of 9 is complete.** A shared poller now fetches every fixed
-plane-stats and tar1090 endpoint with per-endpoint backoff and timeouts.
-Keyed fleet/profile/type snapshots, demand signals, bounded caching,
-connected/stale/offline classification, a coalesced UI waker, and 1 Hz age
-repaints are implemented. The skeleton window still displays only the stats
-snapshot; navigation and the real dashboard screens are Checkpoint 5+.
+**Checkpoint 5 of 9 is complete.** The window now uses the dashboard shell:
+static gradient/grid backdrop, header with global connection status pill,
+sidebar navigation across all 10 screens, content panel, glass cards, custom
+paint helpers, and loading/empty/stale notes. Reduced motion/transparency flags
+are applied. Screens are placeholders until Checkpoints 6–8. The shell also
+handles 1 Hz age repaints and idle behavior.
 
 | Part | Status |
 |---|---|
-| Desktop skeleton window (gradient, glass panel, button) | Working |
-| Design colour tokens and dark theme setup | Working |
+| Dashboard shell: backdrop, header, sidebar, content panel | Working |
+| Design colour tokens, theme setup, custom paint helpers | Working |
+| Navigation across Overview, Live, Fleet, Today, Activity, Records, Countries, Coverage, Types, Feed | Working |
+| Global connected/stale/offline/loading status pill with age | Working |
+| Loading, empty, and stale state notes | Working |
+| Reduced motion / reduced transparency flags | Working |
 | Config, `--pi`, URL/poll/theme environment variables | Working |
 | Tolerant serde models for all plane-stats and tar1090 endpoints | Working |
 | Custom tar1090 altitude handling (`"ground"`, null, feet) | Working |
@@ -31,14 +35,14 @@ snapshot; navigation and the real dashboard screens are Checkpoint 5+.
 | Bounded keyed cache (8 entries per resource) | Working |
 | Coalesced UI waker + 1 Hz age repaint | Working |
 | No `/api/aircraft` polling while Fleet is closed | Working |
-| Skeleton stats panel + loading/error/stale states | Working |
+| Overview stats preview in shell | Working |
 | Fixture capture script and checked-in fixtures | Working |
 | Edge fixtures for every model | Working |
 | Offline fixture contract tests + model tests + unit tests | Working |
 | Mock HTTP server, fetch, cadence, demand, backoff tests | Working |
 | Live Pi contract test (typed models + removed-key drift) | Working |
-| Headless GPU E2E smoke tests + PNG artifacts | Working |
-| Navigation and real dashboard screens | Planned — Checkpoints 5–8 |
+| Headless GPU E2E shell, navigation, state, idle tests + PNG artifacts | Working |
+| Real dashboard screens | Planned — Checkpoints 6–8 |
 | Resilience polish, docs polish, CI workflow | Planned — Checkpoint 9 |
 
 Check `PLAN.md` for the complete checkpoint list. Update the table above at the
@@ -99,16 +103,17 @@ cargo build --release --locked
 
 Close the window normally to exit. The current window contains:
 
-- A dark gradient backdrop and one centered glass panel.
-- The `glass-client` heading and a custom-painted mint label.
-- A `Smoke test` button and counter.
-- A stats line with one of these values:
-  - `stats: waiting for data` before the first fetch completes.
-  - `all-time aircraft: <N>` after `/api/stats` succeeds, followed by
-    `stats age: <N>s (connected|stale)` and a `last stats error: <reason>` line
-    when the latest fetch failed.
-  - `stats error: <reason>` if the fetch fails with no prior data, followed by
-    `stats status: offline`.
+- A static night gradient with a faint instrument grid.
+- A header with `plane-stats`, `NATIVE FLIGHT DECK`, and the global status pill
+  (`loading`, `connected · Ns ago`, `stale · Ns ago`, or `offline · no data`).
+- Sidebar tabs for Overview, Live, Fleet, Today, Activity, Records, Countries,
+  Coverage, Types, and Feed.
+- A content panel with the active screen title, tagline, and a placeholder glass
+  card. The Overview placeholder shows `all-time aircraft: <N>` when stats are
+  available.
+- A loading, empty, or stale state note when applicable.
+- The shell does not display live screen data yet; those screens arrive in
+  Checkpoints 6–8.
 
 Compare the displayed value with the API:
 
@@ -171,14 +176,17 @@ The default test run includes:
   stale-data retention, error isolation, backoff retry bounds, recovery, and
   that a failing profile does not delay stats polling.
 - **`tests/e2e.rs`** — runs the real app with `rust-glass::headless::Headless`.
-  It checks accessibility labels/roles, gradient pixels, custom-paint pixels,
-  scripted button clicks, first-frame loading state, the fetched stats value
-  after the poller publishes, the visible age/status line, and the 1 Hz repaint
-  deadline. PNG artifacts go to:
+  It checks the shell backdrop, accessibility labels/roles, gradient and
+  sky-blue custom-paint pixels, all 10 navigation tabs by scripted clicks
+  without changing demand, active tab/content title/status pill in the
+  accessibility tree, loading/connected/stale/empty states, reduced
+  motion/transparency flags, idle behavior, and the 1 Hz age repaint deadline.
+  It also runs the real poller against the mock server and verifies the fetched
+  stats value and connected status pill. PNG artifacts go to:
 
   ```text
-  target/glass-e2e/checkpoint-1-skeleton.png
-  target/glass-e2e/checkpoint-4-stats.png
+  target/glass-e2e/checkpoint-5-shell.png
+  target/glass-e2e/checkpoint-5-connected.png
   ```
 
   The path uses `CARGO_TARGET_TMPDIR` when Cargo sets it; otherwise it falls
@@ -267,8 +275,11 @@ glass-client/
 │   ├── state.rs            # snapshots, keyed caches, demand, coalesced waker
 │   ├── net.rs              # HTTP client and generic JSON fetch/error mapping
 │   ├── poll.rs             # scheduler, backoff, endpoint URLs, poll tasks
-│   ├── app.rs              # GlassClient App, 1 Hz age repaint
-│   └── theme.rs            # DESIGN.md tokens + rust-glass theme setup
+│   ├── app.rs              # GlassClient App shell, layout, 1 Hz age repaint
+│   ├── theme.rs            # DESIGN.md tokens + rust-glass theme setup
+│   └── views/
+│       ├── mod.rs          # Tab definitions and placeholder screen dispatch
+│       └── components.rs   # backdrop, header/status pill, nav, states, cards
 └── tests/
     ├── common/
     │   ├── mod.rs          # fixtures, key checks, removed-key drift, PNG writer
@@ -291,7 +302,7 @@ glass-client/
 See `PLAN.md` for the full architecture. The main additions are:
 
 - `src/fmt.rs` — thousands, age, duration, and altitude formatting.
-- `src/views/` — one file per screen.
+- `src/views/` — one file per real screen replacing the shell placeholders.
 - UI wiring that calls the existing demand API for Fleet, aircraft profile,
   and type profile screens.
 
@@ -306,9 +317,9 @@ flowchart LR
     Poller -->|"fixed endpoints + backoff"| Pi["Pi :8081 and :8080"]
     Pi -->|JSON| Model["model.rs"]
     Model --> State["state.rs snapshots"]
-    UI["to be added in Checkpoint 5"] -->|"demand signals"| State
+    UI["views shell / demand signals"] -->|"future Fleet and profiles"| State
     State -->|"coalesced Waker + 1 Hz age deadline"| App["app.rs GlassClient"]
-    App -->|"reads snapshots, never HTTP"| Panel["rust-glass window"]
+    App -->|"reads snapshots, never HTTP"| Panel["rust-glass shell window"]
 ```
 
 - `src/main.rs` initializes tracing, loads `Config`, creates a two-worker tokio
@@ -343,9 +354,15 @@ flowchart LR
 - `src/app.rs` implements rust-glass `App`. In `setup`, it applies the theme and
   stores `ctx.waker()` when present. `Headless` has no window, so its waker is
   `None`; the app must tolerate that. In `update`, it acknowledges any pending
-  wake, copies the current stats snapshot, paints the backdrop and panel, and
-  shows the loading, value, age/status, or error line. While age is visible it
-  requests a repaint after 1 second. It never does HTTP on the UI thread.
+  wake, computes the aggregate status, paints the static backdrop, header with
+  status pill, sidebar navigation, and content panel, then delegates the active
+  screen to `views`. While a last-success age is visible it requests a repaint
+  after 1 second. It never does HTTP on the UI thread.
+- `src/views/` holds the shell UI. `Tab` lists the 10 screens and their
+  metadata. `components.rs` paints the DESIGN.md backdrop, status pill, nav,
+  state notes, and glass cards using tokens from `theme.rs`, and adds
+  accessibility nodes for custom-painted elements. Real screen views replace
+  the placeholder dispatch in Checkpoints 6–8.
 - The poller publishes into shared state and calls `Waker::wake()` through the
   coalescing gate. rust-glass draws only when something changes, so the wake is
   what shows new data without waiting for mouse movement.
@@ -388,15 +405,15 @@ flowchart LR
 | 2 | Walking skeleton and first fetch | Complete |
 | 3 | Full models and contract coverage | Complete |
 | 4 | State machine, scheduler, demand polling | Complete |
-| 5 | Shell, theme, navigation, status | Next |
-| 6 | Overview and Live | Planned |
+| 5 | Shell, theme, navigation, status | Complete |
+| 6 | Overview and Live | Next |
 | 7 | Fleet and aircraft profile | Planned |
 | 8 | Remaining screens | Planned |
 | 9 | Resilience, performance, docs, release | Planned |
 
 ## Troubleshooting
 
-**The window shows `stats error: ...`.**
+**The status pill shows `offline · no data` or `state: empty`.**
 Check that the Pi is reachable and the `adsb` profile is up:
 
 ```bash
@@ -460,7 +477,10 @@ Check that the NVIDIA driver is active with `vulkaninfo --summary`.
 - Linux/Vulkan is the primary target. Windows/DX12 and macOS/Metal support comes
   from rust-glass but is not gated on this workstation.
 - All fixed endpoints are polled and stored in shared state, but the visible
-  window still shows only `/api/stats`. Demand signals for Fleet and profiles
-  exist in the state/poller layer and are wired to screens in Checkpoints 5–8.
+  screens are shell placeholders (Overview previews `/api/stats`) until
+  Checkpoints 6–8. Demand signals for Fleet and profiles exist in the
+  state/poller layer and are wired to real screens in Checkpoints 7–8.
+- The shell uses no animation; reduced-motion is honored by immediate state
+  changes and reduced-transparency uses opaque surfaces instead of clear glass.
 - Polling uses the production 60 s backoff cap; tests inject shorter intervals
   and caps through `PollConfig`.

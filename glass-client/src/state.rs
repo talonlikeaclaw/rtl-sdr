@@ -40,6 +40,31 @@ impl SnapshotStatus {
     }
 }
 
+/// Aggregate connection state for the header status pill.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OverallStatus {
+    /// Aggregate classification across fixed endpoints.
+    pub status: SnapshotStatus,
+    /// Whole seconds since the most recent successful fixed-endpoint fetch.
+    pub age_secs: Option<u64>,
+    /// First current error, if any.
+    pub last_error: Option<String>,
+}
+
+impl OverallStatus {
+    /// Visible status-pill text.
+    pub fn pill_text(&self) -> String {
+        match self.status {
+            SnapshotStatus::Loading => "loading".to_string(),
+            SnapshotStatus::Offline => "offline · no data".to_string(),
+            SnapshotStatus::Connected => {
+                format!("connected · {}s ago", self.age_secs.unwrap_or(0))
+            }
+            SnapshotStatus::Stale => format!("stale · {}s ago", self.age_secs.unwrap_or(0)),
+        }
+    }
+}
+
 /// State of one fetched resource.
 #[derive(Debug, Clone)]
 pub struct Snapshot<T> {
@@ -504,6 +529,86 @@ impl SharedState {
         }
     }
 
+    /// Aggregate status across all fixed endpoints.
+    ///
+    /// * Loading when no endpoint has data or errors yet.
+    /// * Offline when no endpoint has data and at least one failed.
+    /// * Stale when some data exists and any endpoint is stale or offline.
+    /// * Connected otherwise.
+    pub fn overall_status(&self, now: Instant) -> OverallStatus {
+        let data = self.inner.data.read().unwrap_or_else(|e| e.into_inner());
+        let statuses = [
+            data.stats.status(),
+            data.tar_aircraft.status(),
+            data.live.status(),
+            data.feed.status(),
+            data.today.status(),
+            data.emergencies.status(),
+            data.activity.status(),
+            data.records.status(),
+            data.coverage.status(),
+            data.polar.status(),
+            data.types.status(),
+            data.countries.status(),
+        ];
+        let any_data = statuses
+            .iter()
+            .any(|status| matches!(status, SnapshotStatus::Connected | SnapshotStatus::Stale));
+        let any_failure = statuses
+            .iter()
+            .any(|status| matches!(status, SnapshotStatus::Stale | SnapshotStatus::Offline));
+        let status = if !any_data {
+            if any_failure {
+                SnapshotStatus::Offline
+            } else {
+                SnapshotStatus::Loading
+            }
+        } else if any_failure {
+            SnapshotStatus::Stale
+        } else {
+            SnapshotStatus::Connected
+        };
+        let fetched_at = [
+            data.stats.fetched_at,
+            data.tar_aircraft.fetched_at,
+            data.live.fetched_at,
+            data.feed.fetched_at,
+            data.today.fetched_at,
+            data.emergencies.fetched_at,
+            data.activity.fetched_at,
+            data.records.fetched_at,
+            data.coverage.fetched_at,
+            data.polar.fetched_at,
+            data.types.fetched_at,
+            data.countries.fetched_at,
+        ]
+        .into_iter()
+        .flatten()
+        .max();
+        let age_secs = fetched_at.map(|at| now.saturating_duration_since(at).as_secs());
+        let last_error = [
+            &data.stats.last_error,
+            &data.tar_aircraft.last_error,
+            &data.live.last_error,
+            &data.feed.last_error,
+            &data.today.last_error,
+            &data.emergencies.last_error,
+            &data.activity.last_error,
+            &data.records.last_error,
+            &data.coverage.last_error,
+            &data.polar.last_error,
+            &data.types.last_error,
+            &data.countries.last_error,
+        ]
+        .into_iter()
+        .find_map(Clone::clone);
+        OverallStatus {
+            status,
+            age_secs,
+            last_error,
+        }
+    }
+
     /// Current UI demand.
     pub fn demand(&self) -> Demand {
         self.inner.demand_tx.borrow().clone()
@@ -750,6 +855,35 @@ mod tests {
         assert_eq!(snapshot.generation, 2);
         assert_eq!(snapshot.status(), SnapshotStatus::Stale);
         assert_eq!(snapshot.status().label(), "stale");
+    }
+
+    #[test]
+    fn overall_status_covers_loading_connected_stale_and_offline() {
+        let shared = SharedState::new();
+        let now = Instant::now();
+        let status = shared.overall_status(now);
+        assert_eq!(status.status, SnapshotStatus::Loading);
+        assert_eq!(status.age_secs, None);
+        assert_eq!(status.pill_text(), "loading");
+
+        shared.publish_stats_ok(stats(10));
+        let status = shared.overall_status(now);
+        assert_eq!(status.status, SnapshotStatus::Connected);
+        assert_eq!(status.age_secs, Some(0));
+        assert_eq!(status.pill_text(), "connected · 0s ago");
+
+        shared.publish_stats_err("HTTP 503");
+        let status = shared.overall_status(now);
+        assert_eq!(status.status, SnapshotStatus::Stale);
+        assert_eq!(status.last_error.as_deref(), Some("HTTP 503"));
+        assert_eq!(status.pill_text(), "stale · 0s ago");
+
+        let offline = SharedState::new();
+        offline.publish_stats_err("request failed");
+        let status = offline.overall_status(now);
+        assert_eq!(status.status, SnapshotStatus::Offline);
+        assert_eq!(status.age_secs, None);
+        assert_eq!(status.pill_text(), "offline · no data");
     }
 
     #[test]
